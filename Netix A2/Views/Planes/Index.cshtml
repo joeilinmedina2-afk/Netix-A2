@@ -1,0 +1,297 @@
+﻿@model List<Netix.Models.PlanInternet>
+
+@{
+    ViewData["Title"] = "Planes";
+    bool esAdministrador = User.IsInRole("Administrador");
+}
+
+@* NETIX - MÓDULO DE PLANES *@
+
+<div class="container-fluid">
+
+    @* ENCABEZADO *@
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">
+                Planes de Internet
+            </h1>
+
+            <p class="text-muted mb-0">
+                @(esAdministrador
+                                ? "Administración de planes disponibles en Netix."
+                                : "Consulta de planes disponibles en Netix.")
+            </p>
+        </div>
+
+        @if (esAdministrador)
+        {
+            <a asp-controller="Planes"
+               asp-action="Crear"
+               class="btn btn-primary">
+                + Nuevo plan
+            </a>
+        }
+    </div>
+
+    @* MENSAJES DEL SISTEMA *@
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Mensaje"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar"></button>
+        </div>
+    }
+
+    @* BÚSQUEDA Y FILTROS *@
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-8">
+                    <label for="buscarPlan"
+                           class="form-label">
+                        Buscar plan
+                    </label>
+
+                    <input type="search"
+                           id="buscarPlan"
+                           class="form-control"
+                           placeholder="Nombre, precio o velocidad">
+                </div>
+
+                <div class="col-md-4">
+                    <label for="estadoPlan"
+                           class="form-label">
+                        Estado del plan
+                    </label>
+
+                    <select id="estadoPlan"
+                            class="form-select">
+
+                        <option value="">Todos</option>
+
+                        <option value="Disponible">
+                            Disponible
+                        </option>
+
+                        <option value="No disponible">
+                            No disponible
+                        </option>
+
+                    </select>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    @* LISTADO DE PLANES *@
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                Listado de planes
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0"
+                       id="tablaPlanes">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Código</th>
+                            <th>Nombre del plan</th>
+                            <th>Precio mensual</th>
+                            <th>Descarga / Subida</th>
+                            <th>Clientes activos</th>
+                            <th>Estado</th>
+
+                            @if (esAdministrador)
+                            {
+                                <th class="text-center">
+                                    Acciones
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var plan in Model)
+                        {
+                            var estado = plan.Disponible
+                            ? "Disponible"
+                            : "No disponible";
+
+                            <tr data-busqueda="@($"{plan.Nombre} {plan.Precio} {plan.VelocidadBajada} {plan.VelocidadSubida} {plan.Perfil}".ToLowerInvariant())"
+                                data-estado="@estado">
+
+                                <td>
+                                    PLN-@plan.Id.ToString("D4")
+                                </td>
+
+                                <td class="fw-semibold">
+                                    @plan.Nombre
+                                </td>
+
+                                <td>
+                                    RD$ @plan.Precio.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @plan.VelocidadBajada /
+                                    @plan.VelocidadSubida
+                                </td>
+
+                                <td>
+                                    <span class="text-muted">
+                                        Sin datos
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (plan.Disponible)
+                                    {
+                                        <span class="badge bg-success">
+                                            Disponible
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            No disponible
+                                        </span>
+                                    }
+                                </td>
+
+                                @if (esAdministrador)
+                                {
+                                    <td class="text-center">
+
+                                        <div class="d-flex justify-content-center gap-2">
+
+                                            @* BOTÓN EDITAR *@
+
+                                            <a asp-controller="Planes"
+                                               asp-action="Editar"
+                                               asp-route-id="@plan.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Editar
+                                            </a>
+
+                                            @* BOTÓN ELIMINAR *@
+
+                                            <form asp-controller="Planes"
+                                                  asp-action="Eliminar"
+                                                  asp-route-id="@plan.Id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('¿Seguro que deseas eliminar este plan?');">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Eliminar
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </td>
+                                }
+
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="sinPlanes"
+                 class="text-center text-muted py-5 d-none">
+                No se encontraron planes.
+            </div>
+
+        </div>
+
+        <div class="card-footer bg-white text-muted">
+            Total de planes:
+            <span id="totalPlanes">@Model.Count</span>
+        </div>
+
+    </div>
+
+</div>
+
+@* NETIX - BÚSQUEDA Y FILTROS *@
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const buscar = document.getElementById("buscarPlan");
+            const estado = document.getElementById("estadoPlan");
+
+            const filas = Array.from(
+                document.querySelectorAll("#tablaPlanes tbody tr")
+            );
+
+            const total = document.getElementById("totalPlanes");
+            const sinPlanes = document.getElementById("sinPlanes");
+
+            function filtrarPlanes() {
+
+                const texto = buscar.value.toLowerCase().trim();
+                const filtroEstado = estado.value;
+
+                let visibles = 0;
+
+                filas.forEach(fila => {
+
+                    const coincideBusqueda =
+                        fila.dataset.busqueda.includes(texto);
+
+                    const coincideEstado =
+                        !filtroEstado ||
+                        fila.dataset.estado === filtroEstado;
+
+                    const mostrar =
+                        coincideBusqueda && coincideEstado;
+
+                    fila.style.display = mostrar ? "" : "none";
+
+                    if (mostrar) {
+                        visibles++;
+                    }
+                });
+
+                total.textContent = visibles;
+
+                sinPlanes.classList.toggle(
+                    "d-none",
+                    visibles > 0
+                );
+            }
+
+            buscar.addEventListener("input", filtrarPlanes);
+            estado.addEventListener("change", filtrarPlanes);
+
+            filtrarPlanes();
+        });
+    </script>
+}

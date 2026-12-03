@@ -1,0 +1,43 @@
+﻿@{
+    ViewData["Title"] = "Registrar MikroTik";
+}
+
+<div class="container mt-4">
+    <h3>Registrar MikroTik en Netix</h3>
+
+    <p class="text-muted">
+        Registro del equipo existente.
+        No modifica su configuración PPPoE.
+    </p>
+
+    <form asp-controller="MikroTiks"
+          asp-action="Registrar"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <label class="form-label">Nombre</label>
+            <input type="text"
+                   name="nombre"
+                   class="form-control"
+                   value="MikroTik Principal"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                Dirección IP de administración
+            </label>
+            <input type="text"
+                   name="direccionIP"
+                   class="form-control"
+                   placeholder="Ejemplo: 192.168.0.2"
+                   required />
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Registrar MikroTik
+        </button>
+    </form>
+</div>

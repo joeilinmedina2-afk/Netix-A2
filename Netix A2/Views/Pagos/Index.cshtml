@@ -1,0 +1,418 @@
+﻿@model List<Netix.Models.Factura>
+@using Netix.Controllers
+@{
+    ViewData["Title"] = "Pagos pendientes";
+    var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-4));
+    var facturas = Model.Select(f => (f.Id, Numero: f.NumeroFactura, Cliente: f.ClienteNombres + " " + f.ClienteApellidos, Servicio: f.CodigoServicio, EstadoServicio: "No verificado", Ip: "—", Servidor: f.ZonaServidor, EstadoFactura: f.FechaVencimiento < hoy ? "Vencida" : "Pendiente", Total: f.SaldoPendiente)).ToList();
+    var historial = (List<PagoListado>)ViewBag.Historial;
+}
+@if (TempData["ErrorPago"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@* GESTIÓN DE PAGOS PENDIENTES *@
+
+<div class="container-fluid">
+
+    @* ENCABEZADO PRINCIPAL *@
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">
+                Gestión de pagos
+            </h1>
+
+            <p class="text-muted mb-0">
+                Consulta las facturas pendientes y registra
+                los pagos de los clientes de Netix.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            Netix - Finanzas
+        </span>
+    </div>
+
+
+    @* PESTAÑAS DE NAVEGACIÓN *@
+
+    <ul class="nav nav-tabs mb-4" id="tabsPagos">
+
+        <li class="nav-item">
+            <button class="nav-link active"
+                    type="button"
+                    data-bs-toggle="tab"
+                    data-bs-target="#pendientes">
+                Pagos pendientes
+            </button>
+        </li>
+
+        <li class="nav-item">
+            <button class="nav-link"
+                    type="button"
+                    data-bs-toggle="tab"
+                    data-bs-target="#historial">
+                Historial de pagos
+            </button>
+        </li>
+
+    </ul>
+
+    <div class="tab-content">
+
+
+        @* PAGOS PENDIENTES *@
+
+        <div class="tab-pane fade show active"
+             id="pendientes">
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0">
+                        Lista de facturas pendientes
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    @* BUSCADOR Y FILTROS *@
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-5">
+                            <label for="buscarFactura"
+                                   class="form-label">
+                                Buscar factura o cliente
+                            </label>
+
+                            <input type="text"
+                                   id="buscarFactura"
+                                   class="form-control"
+                                   placeholder="Nombre, factura o servicio" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="filtroServidor"
+                                   class="form-label">
+                                Zona o servidor
+                            </label>
+
+                            <select id="filtroServidor"
+                                    class="form-select">
+                                <option value="">
+                                    Todos los servidores
+                                </option>
+                                @foreach (var zona in facturas.Select(f => f.Servidor).Where(z => !string.IsNullOrWhiteSpace(z)).Distinct())
+                                {
+                                    <option value="@zona">@zona</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="mostrarRegistros"
+                                   class="form-label">
+                                Mostrar registros
+                            </label>
+
+                            <select id="mostrarRegistros"
+                                    class="form-select">
+                                <option value="10">10 registros</option>
+                                <option value="25">25 registros</option>
+                                <option value="50">50 registros</option>
+                                <option value="100">100 registros</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    @* ACCIONES DE SELECCIÓN *@
+
+                    <div class="d-flex align-items-center
+                                flex-wrap gap-3 mb-3">
+
+                        <button type="button"
+                                id="btnRegistrarSeleccionado"
+                                class="btn btn-primary"
+                                disabled>
+                            Registrar pago seleccionado
+                        </button>
+
+                        <span id="contadorSeleccionados"
+                              class="text-muted">
+                            0 seleccionados
+                        </span>
+
+                    </div>
+
+                    @* TABLA DE FACTURAS *@
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered
+                                      table-hover align-middle"
+                               id="tablaFacturas">
+
+                            <thead class="table-primary">
+
+                                <tr>
+                                    <th>Seleccionar</th>
+                                    <th>N.º factura</th>
+                                    <th>Cliente</th>
+                                    <th>ID servicio</th>
+                                    <th>Estado servicio</th>
+                                    <th>IP servicio</th>
+                                    <th>Zona o servidor</th>
+                                    <th>Estado factura</th>
+                                    <th>Total pendiente</th>
+                                    <th>Acciones</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var factura in facturas)
+                                {
+                                    <tr data-servidor="@factura.Servidor">
+
+                                        <td class="text-center">
+                                            <input type="radio"
+                                                   name="facturaSeleccionada"
+                                                   class="form-check-input seleccionFactura"
+                                                   value="@factura.Id" />
+                                        </td>
+
+                                        <td>@factura.Numero</td>
+
+                                        <td class="fw-semibold">
+                                            @factura.Cliente
+                                        </td>
+
+                                        <td>@factura.Servicio</td>
+
+                                        <td>
+                                            <span class="badge bg-secondary">
+                                                @factura.EstadoServicio
+                                            </span>
+                                        </td>
+
+                                        <td>@factura.Ip</td>
+
+                                        <td>@factura.Servidor</td>
+
+                                        <td>
+                                            <span class="badge bg-warning text-dark">
+                                                @factura.EstadoFactura
+                                            </span>
+                                        </td>
+
+                                        <td class="fw-bold">
+                                            RD$ @factura.Total.ToString("N2")
+                                        </td>
+
+                                        <td>
+                                            <a asp-controller="Pagos"
+                                               asp-action="Registrar"
+                                               asp-route-id="@factura.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Registrar pago
+                                            </a>
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="d-flex gap-2 align-items-center"><button type="button" id="anteriorPago" class="btn btn-outline-secondary">Anterior</button><span id="paginaPago"></span><button type="button" id="siguientePago" class="btn btn-outline-secondary">Siguiente</button></div>
+                    <div id="sinFacturas" class="text-center text-muted py-4">No hay facturas pendientes disponibles.</div>
+                    <div class="text-muted small mt-3">
+                        El estado de red y la IP no se verifican desde Pagos.
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+
+        @* HISTORIAL DE PAGOS *@
+
+        <div class="tab-pane fade" id="historial">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0">
+                        Historial de pagos
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Referencia</th>
+                                    <th>Cliente</th>
+                                    <th>Factura</th>
+                                    <th>Fecha</th>
+                                    <th>Forma de pago</th>
+                                    <th>Monto</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var item in historial)
+                                {
+                                    <tr><td>@item.Pago.NumeroRecibo</td><td>@item.Factura.ClienteNombres @item.Factura.ClienteApellidos</td><td>@item.Factura.NumeroFactura</td><td>@item.Pago.FechaPago.ToString("dd/MM/yyyy")</td><td>@item.Pago.FormaPago</td><td>RD$ @item.Pago.Monto.ToString("N2") @(item.Pago.Anulado ? "(Anulado)" : "")</td><td><a asp-action="Recibo" asp-route-id="@item.Pago.Id" class="btn btn-sm btn-outline-primary">Ver recibo</a></td></tr>
+                                }
+                                @if (historial.Count == 0)
+                                {
+                                    <tr><td colspan="7" class="text-center text-muted">No hay pagos registrados.</td></tr>
+                                }
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+@* FUNCIONES DE BÚSQUEDA Y SELECCIÓN *@
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const buscar = document.getElementById("buscarFactura");
+            const servidor = document.getElementById("filtroServidor");
+            const limite = document.getElementById("mostrarRegistros");
+
+            const filas = Array.from(
+                document.querySelectorAll("#tablaFacturas tbody tr")
+            );
+
+            const radios = document.querySelectorAll(
+                ".seleccionFactura"
+            );
+
+            const boton = document.getElementById(
+                "btnRegistrarSeleccionado"
+            );
+
+            const contador = document.getElementById(
+                "contadorSeleccionados"
+            );
+
+
+            @* FILTRAR FACTURAS *@
+
+            let pagina = 0;
+            function filtrarFacturas() {
+
+                const texto = buscar.value.toLowerCase().trim();
+                const zona = servidor.value;
+                const maximo = parseInt(limite.value);
+
+                let visibles = 0;
+                let coincidencias = 0;
+
+                filas.forEach(function (fila) {
+
+                    const coincideTexto =
+                        fila.innerText.toLowerCase().includes(texto);
+
+                    const coincideServidor =
+                        !zona || fila.dataset.servidor === zona;
+
+                    if (coincideTexto && coincideServidor) coincidencias++;
+                    if (coincideTexto &&
+                        coincideServidor &&
+                        coincidencias > pagina * maximo && visibles < maximo) {
+
+                        fila.style.display = "";
+                        visibles++;
+
+                    } else {
+                        fila.style.display = "none";
+                        const radio = fila.querySelector(".seleccionFactura");
+                        if (radio) radio.checked = false;
+                    }
+
+                });
+                document.getElementById("sinFacturas").classList.toggle("d-none", visibles > 0);
+                document.getElementById("paginaPago").textContent = `Página ${pagina+1} de ${Math.max(1,Math.ceil(coincidencias/maximo))}`;
+                document.getElementById("anteriorPago").disabled = pagina === 0;
+                document.getElementById("siguientePago").disabled = (pagina+1)*maximo >= coincidencias;
+                const seleccionada = document.querySelector(".seleccionFactura:checked");
+                boton.disabled = !seleccionada;
+                contador.textContent = seleccionada ? "1 factura seleccionada" : "0 seleccionados";
+            }
+
+            document.getElementById("anteriorPago").onclick = () => { pagina--; filtrarFacturas(); };
+            document.getElementById("siguientePago").onclick = () => { pagina++; filtrarFacturas(); };
+            if (location.hash === "#historial") bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#historial"]')).show();
+            buscar.addEventListener("input", () => { pagina=0; filtrarFacturas(); });
+            servidor.addEventListener("change", () => { pagina=0; filtrarFacturas(); });
+            limite.addEventListener("change", () => { pagina=0; filtrarFacturas(); });
+
+
+           @* SELECCIONAR FACTURA *@
+            radios.forEach(function (radio) {
+
+                radio.addEventListener("change", function () {
+
+                    boton.disabled = false;
+                    contador.textContent = "1 factura seleccionada";
+
+                });
+
+            });
+
+
+            @* ABRIR REGISTRO DE PAGO *@
+
+            filtrarFacturas();
+
+            boton.addEventListener("click", function () {
+
+                const seleccionada = document.querySelector(
+                    ".seleccionFactura:checked"
+                );
+
+                if (!seleccionada) {
+                    return;
+                }
+
+                const id = seleccionada.value;
+
+                window.location.href =
+                    '@Url.Action("Registrar", "Pagos")/' + id;
+
+            });
+
+        });
+    </script>
+
+}

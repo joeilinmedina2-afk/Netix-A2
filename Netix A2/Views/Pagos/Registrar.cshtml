@@ -1,0 +1,328 @@
+﻿@model Netix.Models.RegistroPago
+
+@{
+    @* REGISTRO DE PAGOS *@
+    ViewData["Title"] = "Registrar pago";
+}
+
+<div class="container-fluid">
+
+    @* ENCABEZADO *@
+    <div class="mb-4">
+        <h1 class="fw-bold">Registrar pago</h1>
+
+        <p class="text-muted">
+            Verifique los datos del cliente antes de
+            registrar el pago de la factura.
+        </p>
+    </div>
+
+    @* INFORMACIÓN DE LA FACTURA *@
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                Factura N.º @Model.NumeroFactura
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        Cliente
+                    </label>
+
+                    <input class="form-control"
+                           value="@Model.NombreCliente"
+                           readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        ID del servicio
+                    </label>
+
+                    <input class="form-control"
+                           value="@Model.CodigoServicio"
+                           readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        Número de factura
+                    </label>
+
+                    <input class="form-control"
+                           value="@Model.NumeroFactura"
+                           readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        Saldo pendiente
+                    </label>
+
+                    <div class="form-control bg-light fw-bold">
+                        RD$ @Model.SaldoPendiente.ToString("N2")
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    @* FORMULARIO DE REGISTRO *@
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                Información del pago
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            @* REGISTRO PENDIENTE DE CONEXIÓN A NETIXDB *@
+            <div class="alert alert-info">El pago se registrará con la fecha actual de República Dominicana.</div>
+            <form id="formularioPago" asp-action="Registrar" method="post">
+                <input type="hidden" name="operacionId" value="@ViewBag.OperacionId" />
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       asp-for="FacturaId" />
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label asp-for="FechaPago"
+                               class="form-label">
+                            Fecha del pago
+                        </label>
+
+                        <input asp-for="FechaPago"
+                               type="date" readonly
+                               asp-format="{0:yyyy-MM-dd}"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="FormaPago"
+                               class="form-label">
+                            Forma de pago
+                        </label>
+
+                        <select asp-for="FormaPago"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Seleccione una opción
+                            </option>
+
+                            <option value="Efectivo">
+                                Efectivo
+                            </option>
+
+                            <option value="Transferencia bancaria">
+                                Transferencia bancaria
+                            </option>
+
+                            <option value="Tarjeta">
+                                Tarjeta
+                            </option>
+
+                            <option value="Deposito bancario">
+                                Depósito bancario
+                            </option>
+
+                            <option value="Saldo a favor" disabled>
+                                Saldo a favor
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="AccionPago"
+                               class="form-label">
+                            Acción al pagar
+                        </label>
+
+                        <select asp-for="AccionPago"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Seleccione una acción
+                            </option>
+
+                            <option value="Registrar">
+                                Solo registrar pago
+                            </option>
+
+                            <option value="Reactivar" disabled>
+                                Registrar pago y solicitar reactivación
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ReferenciaPago"
+                               class="form-label">
+                            Referencia del pago
+                        </label>
+
+                        <input asp-for="ReferenciaPago"
+                               class="form-control"
+                               placeholder="Número de referencia" />
+
+                        <small class="text-muted">
+                            Obligatoria para transferencias
+                            y depósitos bancarios.
+                        </small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="MontoPagado"
+                               class="form-label">
+                            Monto recibido (RD$)
+                        </label>
+
+                        <input asp-for="MontoPagado"
+                               type="number"
+                               min="0.01"
+                               step="0.01"
+                               max="@Model.SaldoPendiente.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               class="form-control"
+                               required />
+
+                        <span asp-validation-for="MontoPagado"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="TipoComprobante"
+                               class="form-label">
+                            Comprobante
+                        </label>
+
+                        <select asp-for="TipoComprobante"
+                                class="form-select">
+
+                            <option value="Ninguno" disabled>
+                                No imprimir
+                            </option>
+
+                            <option value="Recibo">
+                                Recibo de pago
+                            </option>
+
+                            <option value="Factura" disabled>
+                                Factura
+                            </option>
+
+                        </select>
+                    </div>
+
+                </div>
+
+                @* CONFIRMACIÓN DEL CLIENTE *@
+                <div class="alert alert-info mt-4">
+
+                    <strong>Verificación de pago:</strong>
+
+                    Confirme que está registrando el pago
+                    correspondiente a
+                    <strong>@Model.NombreCliente</strong>,
+                    factura
+                    <strong>@Model.NumeroFactura</strong>.
+
+                </div>
+
+                <div class="form-check mb-4">
+
+                    <input type="checkbox"
+                           id="confirmarPago" name="confirmarPago" value="true"
+                           class="form-check-input"
+                           required />
+
+                    <label for="confirmarPago"
+                           class="form-check-label">
+                        He verificado los datos del cliente
+                        y la factura.
+                    </label>
+
+                </div>
+
+                @* BOTONES *@
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2">
+
+                    <a asp-controller="Pagos"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Guardar pago
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+@* VALIDACIONES DEL FORMULARIO *@
+
+@section Scripts {
+
+    <script>
+        document.getElementById("formularioPago")
+            .addEventListener("submit", function (evento) {
+
+
+
+                const forma = document.getElementById("FormaPago").value;
+                const referencia = document.getElementById("ReferenciaPago").value.trim();
+                const monto = Number(document.getElementById("MontoPagado").value);
+
+                const saldo = @Model.SaldoPendiente.ToString(
+                                                                    System.Globalization.CultureInfo.InvariantCulture
+                                                    );
+
+        if (
+            (forma === "Transferencia bancaria" ||
+             forma === "Deposito bancario") &&
+            referencia === ""
+        ) {
+            evento.preventDefault();
+            alert("Debe introducir la referencia del pago.");
+            return;
+        }
+
+                if (monto <= 0 || monto > saldo) {
+                    evento.preventDefault();
+                    alert("El monto debe ser mayor que cero y no superar el saldo pendiente.");
+                    return;
+                }
+
+
+
+            });
+    </script>
+
+}

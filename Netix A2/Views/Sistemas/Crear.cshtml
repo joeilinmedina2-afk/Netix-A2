@@ -1,0 +1,427 @@
+﻿@model Netix.Models.MikroTik
+
+@{
+    bool esEdicion = ViewBag.EsEdicion == true;
+    bool tienePassword = ViewBag.TienePassword == true;
+    string accion = esEdicion ? "Editar" : "Crear";
+    ViewData["Title"] = esEdicion ? "Editar MikroTik" : "Agregar MikroTik";
+}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h1 class="fw-bold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">
+            Configura un router y sus reglas de facturación en Netix.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white pt-3">
+            <ul class="nav nav-tabs card-header-tabs"
+                id="pestanasMikroTik">
+
+                <li class="nav-item">
+                    <button type="button"
+                            class="nav-link active"
+                            data-bs-toggle="tab"
+                            data-bs-target="#informacionGeneral">
+                        Información General
+                    </button>
+                </li>
+
+                <li class="nav-item">
+                    <button type="button"
+                            class="nav-link"
+                            data-bs-toggle="tab"
+                            data-bs-target="#facturacionZona">
+                        Facturación - Zona
+                    </button>
+                </li>
+
+            </ul>
+        </div>
+
+        <div class="card-body p-4">
+
+            @* Configuración local de NetixDB *@
+            <form id="formMikroTik" asp-controller="Sistemas" asp-action="@accion" method="post" asp-antiforgery="true">
+                @if (esEdicion)
+                {
+                    <input type="hidden" asp-for="Id" />
+                }
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="tab-content">
+
+                    @* INFORMACIÓN GENERAL *@
+                    <div class="tab-pane fade show active"
+                         id="informacionGeneral">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label asp-for="Nombre" class="form-label">
+                                    Nombre del MikroTik
+                                </label>
+                                <input asp-for="Nombre"
+                                       class="form-control"
+                                       placeholder="Ej. MikroTik Principal"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DireccionIP" class="form-label">
+                                    IPv4 / IPv6 / Dominio
+                                </label>
+                                <input asp-for="DireccionIP"
+                                       class="form-control"
+                                       placeholder="Ej. router.midominio.com"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="IPRespaldo" class="form-label">
+                                    IP o dominio de respaldo
+                                </label>
+                                <input asp-for="IPRespaldo"
+                                       class="form-control"
+                                       placeholder="Opcional" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Zona" class="form-label">
+                                    Zona
+                                </label>
+                                <input asp-for="Zona"
+                                       class="form-control"
+                                       placeholder="Ej. Zona Norte" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Usuario" class="form-label">
+                                    Usuario del MikroTik
+                                </label>
+                                <input asp-for="Usuario"
+                                       class="form-control"
+                                       autocomplete="off"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="passwordApi" class="form-label">Contraseña API</label>
+                                <input id="passwordApi" name="passwordApi" type="password"
+                                       class="form-control" autocomplete="new-password" />
+                                <div class="form-text">
+                                    @(tienePassword ? "Contraseña guardada. Deje vacío para conservarla." : "Introduzca la contraseña API para habilitar las consultas automáticas.")
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="PuertoAPI" class="form-label">
+                                    Puerto API
+                                </label>
+                                <input asp-for="PuertoAPI"
+                                       type="number"
+                                       min="1"
+                                       max="65535"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label d-block">
+                                    Conexión segura
+                                </label>
+                                <div class="form-check form-switch mt-2">
+                                    <input asp-for="UsarApiSSL"
+                                           class="form-check-input" />
+                                    <label asp-for="UsarApiSSL"
+                                           class="form-check-label">
+                                        API-SSL
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="InterfazLAN" class="form-label">
+                                    Interfaz LAN
+                                </label>
+                                <input asp-for="InterfazLAN"
+                                       class="form-control"
+                                       placeholder="Ej. ether2" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="VersionRouterOS" class="form-label">
+                                    Versión RouterOS
+                                </label>
+                                <input asp-for="VersionRouterOS"
+                                       class="form-control"
+                                       placeholder="Se verificará al conectar" />
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="RangosIP" class="form-label">
+                                    Rangos IP
+                                </label>
+                                <textarea asp-for="RangosIP"
+                                          class="form-control"
+                                          rows="2"
+                                          placeholder="Un rango por línea"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Comentarios" class="form-label">
+                                    Comentarios
+                                </label>
+                                <textarea asp-for="Comentarios"
+                                          class="form-control"
+                                          rows="2"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <h6 class="fw-bold mt-3">
+                                    Funciones del router
+                                </h6>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="ControlPPPoE"
+                                           class="form-check-input" />
+                                    <label asp-for="ControlPPPoE"
+                                           class="form-check-label">
+                                        Control PPPoE
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="ControlSimpleQueue"
+                                           class="form-check-input" />
+                                    <label asp-for="ControlSimpleQueue"
+                                           class="form-check-label">
+                                        Control Simple Queue
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="ControlHotSpot"
+                                           class="form-check-input" />
+                                    <label asp-for="ControlHotSpot"
+                                           class="form-check-label">
+                                        Control HotSpot
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="ControlDHCP"
+                                           class="form-check-input" />
+                                    <label asp-for="ControlDHCP"
+                                           class="form-check-label">
+                                        Control DHCP
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="HabilitarIPv6"
+                                           class="form-check-input" />
+                                    <label asp-for="HabilitarIPv6"
+                                           class="form-check-label">
+                                        Habilitar IPv6
+                                    </label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    @* FACTURACIÓN - ZONA *@
+                    <div class="tab-pane fade" id="facturacionZona">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label asp-for="TipoFacturacion"
+                                       class="form-label">
+                                    Tipo de facturación
+                                </label>
+                                <select asp-for="TipoFacturacion"
+                                        class="form-select">
+                                    <option value="Prepago">Prepago</option>
+                                    <option value="Postpago">Postpago</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DiaGeneracionFactura" class="form-label">
+                                    Día de generación de factura
+                                </label>
+
+                                <select asp-for="DiaGeneracionFactura" class="form-select">
+                                    @for (int dia = 1; dia <= 31; dia++)
+                                    {
+                                        <option value="@dia">Día @dia de cada mes</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DiaPago" class="form-label">
+                                    Día de pago
+                                </label>
+
+                                <select asp-for="DiaPago" class="form-select">
+                                    @for (int dia = 1; dia <= 31; dia++)
+                                    {
+                                        <option value="@dia">
+                                            Día @dia de cada mes
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DiaRecordatorio" class="form-label">
+                                    Día de recordatorio
+                                </label>
+
+                                <select asp-for="DiaRecordatorio" class="form-select">
+                                    @for (int dia = 1; dia <= 31; dia++)
+                                    {
+                                        <option value="@dia">Día @dia de cada mes</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DiaCorte" class="form-label">
+                                    Día de corte
+                                </label>
+
+                                <select asp-for="DiaCorte" class="form-select">
+                                    @for (int dia = 1; dia <= 31; dia++)
+                                    {
+                                        <option value="@dia">Día @dia de cada mes</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="FacturasVencidasParaCorte"
+                                       class="form-label">
+                                    Suspender servicio después de
+                                </label>
+
+                                <select asp-for="FacturasVencidasParaCorte"
+                                        class="form-select">
+
+                                    @for (int cantidad = 1; cantidad <= 12; cantidad++)
+                                    {
+                                        <option value="@cantidad">
+                                            @cantidad factura(s) vencida(s)
+                                        </option>
+                                    }
+
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="PorcentajeImpuesto"
+                                       class="form-label">
+                                    Impuesto (%)
+                                </label>
+                                <input asp-for="PorcentajeImpuesto"
+                                       type="number"
+                                       min="0"
+                                       max="100"
+                                       step="0.01"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-12">
+                                <h6 class="fw-bold mt-3">
+                                    Tareas automáticas
+                                </h6>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="GenerarFacturasAutomaticamente"
+                                           class="form-check-input" />
+                                    <label asp-for="GenerarFacturasAutomaticamente"
+                                           class="form-check-label">
+                                        Generar facturas automáticamente
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="RealizarCortesAutomaticamente"
+                                           class="form-check-input" />
+                                    <label asp-for="RealizarCortesAutomaticamente"
+                                           class="form-check-label">
+                                        Realizar cortes automáticamente
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input asp-for="EnviarRecordatorios"
+                                           class="form-check-input" />
+                                    <label asp-for="EnviarRecordatorios"
+                                           class="form-check-label">
+                                        Enviar recordatorios
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="alert alert-info mt-3 mb-0">
+                                    Estas fechas serán las predeterminadas de la zona.
+                                    Más adelante, cada cliente podrá tener sus
+                                    propias fechas de pago y corte.
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-end flex-wrap gap-2">
+
+                    <a asp-controller="Sistemas"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" name="comprobar" value="true" class="btn btn-outline-primary">
+                        Guardar y comprobar conexión
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        @(esEdicion ? "Guardar cambios" : "Guardar MikroTik")
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,365 @@
+﻿@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iniciar sesión | Netix</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f2f6fb;
+            color: #172c49;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: minmax(0,1.08fr) minmax(380px, .92fr);
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 56px clamp(36px,6vw,104px);
+            background: linear-gradient(145deg,#081c3c 0%,#0a3975 58%,#087ac5 100%);
+            color: #fff;
+        }
+
+            .hero::before, .hero::after {
+                content: '';
+                position: absolute;
+                border: 1px solid rgba(255,255,255,.13);
+                border-radius: 50%;
+                pointer-events: none;
+            }
+
+            .hero::before {
+                width: 650px;
+                height: 650px;
+                right: -370px;
+                top: 3%;
+                box-shadow: 0 0 0 75px rgba(255,255,255,.025), 0 0 0 155px rgba(255,255,255,.02);
+            }
+
+            .hero::after {
+                width: 340px;
+                height: 340px;
+                left: -220px;
+                bottom: -180px;
+            }
+
+        .brand {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.9px;
+        }
+
+        .mark {
+            width: 48px;
+            height: 48px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,.14);
+            border: 1px solid rgba(255,255,255,.22);
+        }
+
+        .hero-content {
+            position: relative;
+            max-width: 520px;
+            margin: 80px 0;
+        }
+
+        .eyebrow {
+            color: #a5dbff;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: clamp(39px,4vw,60px);
+            line-height: 1.12;
+            letter-spacing: -2px;
+            margin: 18px 0 22px;
+        }
+
+        .hero-content p {
+            font-size: 18px;
+            line-height: 1.7;
+            color: #c5ddf5;
+            max-width: 430px;
+        }
+
+        .main {
+            display: grid;
+            place-items: center;
+            padding: 42px 26px;
+        }
+
+        .login {
+            width: min(100%, 430px);
+        }
+
+        .mobile-brand {
+            display: none;
+        }
+
+        .welcome-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            background: #e7f3ff;
+            color: #0965bd;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            font-size: 32px;
+            letter-spacing: -1.1px;
+            margin: 0 0 10px;
+        }
+
+        .subtitle {
+            margin: 0 0 34px;
+            color: #65778e;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 9px;
+            font-weight: 650;
+            font-size: 14px;
+        }
+
+        .field {
+            margin-bottom: 22px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        input {
+            width: 100%;
+            height: 54px;
+            border: 1px solid #d6e1ee;
+            border-radius: 12px;
+            padding: 0 16px;
+            background: white;
+            color: #172c49;
+            font: inherit;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+            input:focus {
+                border-color: #1885dc;
+                box-shadow: 0 0 0 4px rgba(24,133,220,.12);
+            }
+
+            input::placeholder {
+                color: #9baabe;
+            }
+
+        #password {
+            padding-right: 104px;
+        }
+
+        .toggle {
+            position: absolute;
+            right: 9px;
+            top: 8px;
+            height: 38px;
+            padding: 0 12px;
+            border: 0;
+            background: #f0f6fd;
+            border-radius: 8px;
+            color: #1467ac;
+            cursor: pointer;
+            font-weight: 650;
+        }
+
+        .submit {
+            width: 100%;
+            height: 55px;
+            margin-top: 8px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(100deg,#0968c4,#168de0);
+            color: white;
+            font: inherit;
+            font-weight: 750;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(10,105,196,.2);
+        }
+
+            .submit:hover {
+                filter: brightness(1.06);
+            }
+
+        .notice {
+            border-radius: 11px;
+            padding: 13px 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+            .notice.success {
+                background: #e8f8f0;
+                color: #146a40;
+            }
+
+        .validation-summary-errors {
+            background: #fff0f0;
+            color: #ad2934;
+            border-radius: 11px;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .validation-summary-valid {
+            display: none;
+        }
+
+        .validation-summary-errors ul {
+            margin: 5px 0;
+            padding-left: 18px;
+        }
+
+        .secure {
+            margin-top: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            color: #8191a6;
+            font-size: 13px;
+        }
+
+            .secure svg {
+                flex: none;
+            }
+
+        @@media (max-width: 800px) {
+            .page {
+                grid-template-columns: 1fr;
+            }
+
+            .hero {
+                display: none;
+            }
+
+            .main {
+                min-height: 100vh;
+            }
+
+            .mobile-brand {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-size: 25px;
+                font-weight: 800;
+                color: #086ec9;
+                margin-bottom: 40px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <section class="hero" aria-label="Presentación de Netix">
+            <div class="brand">
+                <span class="mark" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9a15 15 0 0 1 18 0M6 12.5a10 10 0 0 1 12 0M9.5 16a5 5 0 0 1 5 0" /><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" /></svg>
+                </span>
+                Netix
+            </div>
+            <div class="hero-content">
+                <div class="eyebrow">Plataforma de gestión</div>
+                <h1>Todo tu servicio.<br />Una sola conexión.</h1>
+                <p>Administra clientes, contratos, facturación y servicios de internet de manera sencilla, segura y eficiente.</p>
+            </div>
+        </section>
+        <main class="main">
+            <div class="login">
+                <div class="mobile-brand">Netix</div>
+                <div class="welcome-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1" /></svg>
+                </div>
+                <h2>Bienvenido de nuevo</h2>
+                <p class="subtitle">Ingresa tus credenciales para acceder a tu panel de administración.</p>
+                @if (TempData["Mensaje"] != null)
+                {
+                    <div class="notice success" role="status">@TempData["Mensaje"]</div>
+                }
+                <form asp-controller="Cuenta" asp-action="Ingresar" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" role="alert"></div>
+                    <div class="field">
+                        <label for="nombreUsuario">Nombre de usuario</label>
+                        <div class="input-wrap"><input id="nombreUsuario" name="nombreUsuario" type="text" autocomplete="username" placeholder="Escribe tu usuario" maxlength="100" required autofocus /></div>
+                    </div>
+                    <div class="field">
+                        <label for="password">Contraseña</label>
+                        <div class="input-wrap">
+                            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña" required />
+                            <button class="toggle" id="togglePassword" type="button" aria-controls="password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+                        </div>
+                    </div>
+                    <button class="submit" type="submit">Iniciar sesión &nbsp; →</button>
+                </form>
+                <div class="secure">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+                    Acceso exclusivo para personal autorizado
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        (function () {
+            const button = document.getElementById('togglePassword');
+            const field = document.getElementById('password');
+            button.addEventListener('click', function () {
+                const visible = field.type === 'password';
+                field.type = visible ? 'text' : 'password';
+                button.textContent = visible ? 'Ocultar' : 'Mostrar';
+                button.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+                button.setAttribute('aria-pressed', String(visible));
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+﻿@model Netix.Models.Empresa
+@{
+	ViewData["Title"] = "Datos de la empresa";
+}
+<h1 class="fw-bold">Datos de la empresa</h1>
+<p class="text-muted">Configuración permanente para contratos y facturas.</p>
+@if (TempData["Exito"] != null)
+{
+	<div class="alert alert-success">@TempData["Exito"]</div>
+}
+<form asp-action="Index" method="post" class="card shadow-sm border-0">
+	<div class="card-body">
+		<div asp-validation-summary="All" class="text-danger"></div>
+		<div class="row g-3">
+			<div class="col-md-6"><label asp-for="NombreComercial" class="form-label">Nombre comercial</label><input asp-for="NombreComercial" type="text" class="form-control" maxlength="150" required /><span asp-validation-for="NombreComercial" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="RazonSocial" class="form-label">Razón social</label><input asp-for="RazonSocial" type="text" class="form-control" maxlength="150" required /><span asp-validation-for="RazonSocial" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="Rnc" class="form-label">RNC / cédula fiscal</label><input asp-for="Rnc" type="text" class="form-control" inputmode="numeric" maxlength="20" required /><span asp-validation-for="Rnc" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="Telefono" class="form-label">Teléfono</label><input asp-for="Telefono" type="tel" class="form-control" maxlength="20" required /><span asp-validation-for="Telefono" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="WhatsApp" class="form-label">WhatsApp (opcional)</label><input asp-for="WhatsApp" type="tel" class="form-control" maxlength="20" /><span asp-validation-for="WhatsApp" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="Correo" class="form-label">Correo electrónico</label><input asp-for="Correo" type="email" class="form-control" maxlength="150" required /><span asp-validation-for="Correo" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="Direccion" class="form-label">Dirección</label><input asp-for="Direccion" type="text" class="form-control" maxlength="300" required /><span asp-validation-for="Direccion" class="text-danger"></span></div>
+			<div class="col-md-6"><label asp-for="RepresentanteLegal" class="form-label">Representante legal</label><input asp-for="RepresentanteLegal" type="text" class="form-control" maxlength="150" required /><span asp-validation-for="RepresentanteLegal" class="text-danger"></span></div>
+		</div><p class="text-muted mt-3">Zona horaria: República Dominicana (UTC-4).</p>
+		<button type="submit" class="btn btn-primary">Guardar configuración</button>
+		<a asp-controller="Sistemas" asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+	</div>
+</form>

@@ -1,0 +1,65 @@
+﻿@model List<Netix.Models.Servicio>
+@{
+    ViewData["Title"] = "Servicios"; bool esAdministrador = User.IsInRole("Administrador");
+}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h1 class="fw-bold mb-1">@(esAdministrador ? "Gestión de servicios" : "Consulta de servicios")</h1><p class="text-muted mb-0">Catálogo de servicios adicionales de Netix.</p></div>
+        @if (esAdministrador)
+        {
+            <a asp-action="Crear" class="btn btn-primary">+ Agregar nuevo servicio</a>
+        }
+    </div>
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">@TempData["Mensaje"]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+    }
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body"><label for="buscarServicio" class="form-label">Buscar servicio</label><input type="search" id="buscarServicio" class="form-control" placeholder="Buscar por nombre o descripción" /></div></div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3"><h5 class="fw-bold mb-0">Listado de servicios</h5></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tablaServicios">
+                    <thead class="table-light"><tr><th>ID</th><th>Nombre</th><th>Descripción para factura</th>@if (esAdministrador) {
+                    <th class="text-center">Acciones</th>
+                                        }
+</tr></thead>
+                    <tbody>
+                        @foreach (var servicio in Model)
+                        {
+                            <tr data-busqueda="@($"{servicio.Nombre} {servicio.DescripcionFactura}".ToLowerInvariant())">
+                                <td>@servicio.Id</td>
+                                <td class="fw-semibold">@servicio.Nombre</td>
+                                <td>@servicio.DescripcionFactura</td>
+                                @if (esAdministrador)
+                                {
+                                    <td class="text-center"><div class="d-flex justify-content-center gap-2"><a asp-action="Editar" asp-route-id="@servicio.Id" class="btn btn-sm btn-outline-primary">Editar</a><form asp-action="Eliminar" asp-route-id="@servicio.Id" method="post" onsubmit="return confirm('¿Seguro que deseas eliminar este servicio?');">@Html.AntiForgeryToken()<button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button></form></div></td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div><div id="sinServicios" class="text-center text-muted py-5 d-none">No hay servicios para mostrar.</div>
+        </div>
+        <div class="card-footer bg-white text-muted">Servicios mostrados: <span id="totalServicios">@Model.Count</span></div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+        const buscar = document.getElementById('buscarServicio');
+        const filas = Array.from(document.querySelectorAll('#tablaServicios tbody tr'));
+        function filtrar() {
+        let visibles = 0;
+        filas.forEach(fila => { const mostrar = fila.dataset.busqueda.includes(buscar.value.toLowerCase().trim()); fila.style.display = mostrar ? '' : 'none'; if (mostrar) visibles++; });
+        document.getElementById('totalServicios').textContent = visibles;
+        document.getElementById('sinServicios').classList.toggle('d-none', visibles > 0);
+        }
+        buscar.addEventListener('input', filtrar); filtrar();
+        });
+    </script>
+}

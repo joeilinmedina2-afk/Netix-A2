@@ -1,0 +1,105 @@
+﻿@{
+    ViewData["Title"] = "Conexión MikroTik";
+}
+
+<div class="container mt-4">
+
+    <h2>Probar autenticación MikroTik</h2>
+
+    <p>
+        Introduce las credenciales que utilizas
+        para entrar al MikroTik con WinBox.
+    </p>
+
+    <form asp-controller="MikroTiks"
+          asp-action="ProbarAutenticacion"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <label for="usuario" class="form-label">
+                Usuario:
+            </label>
+
+            <input type="text"
+                   id="usuario"
+                   name="usuario"
+                   class="form-control"
+                   value="admin"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label for="contrasena" class="form-label">
+                Contraseña:
+            </label>
+
+            <input type="password"
+                   id="contrasena"
+                   name="contrasena"
+                   class="form-control" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Probar autenticación
+        </button>
+
+    </form>
+
+    <hr class="my-4" />
+
+    <h3>Registrar MikroTik en Netix</h3>
+
+    <p class="text-muted">
+        Guarda el equipo en la base de datos de Netix
+        para utilizarlo posteriormente en la gestión
+        de clientes.
+    </p>
+
+    <form asp-controller="MikroTiks"
+          asp-action="Registrar"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <label for="nombreMikroTik" class="form-label">
+                Nombre del MikroTik
+            </label>
+
+            <input type="text"
+                   id="nombreMikroTik"
+                   name="nombre"
+                   class="form-control"
+                   value="MikroTik Principal"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label for="direccionIP" class="form-label">
+                Dirección IP
+            </label>
+
+            <input type="text"
+                   id="direccionIP"
+                   name="direccionIP"
+                   class="form-control"
+                   value="192.168.0.2"
+                   required />
+        </div>
+
+        <div class="alert alert-info">
+            Este registro solamente guarda los datos
+            del equipo en NetixDB.
+            No modifica la configuración del MikroTik
+            ni los usuarios PPPoE.
+        </div>
+
+        <button type="submit" class="btn btn-success">
+            Registrar MikroTik
+        </button>
+
+    </form>
+
+</div>

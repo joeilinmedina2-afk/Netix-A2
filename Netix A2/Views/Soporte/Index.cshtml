@@ -1,0 +1,642 @@
+﻿@model List<Netix.Models.SolicitudSoporte>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Soporte";
+}
+
+<div class="container-fluid">
+    @if (TempData["MensajeSoporte"] != null)
+    {
+        <div class="alert alert-success">@TempData["MensajeSoporte"]</div>
+    }
+    @if (TempData["ErrorSoporte"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorSoporte"]</div>
+    }
+
+    @* ENCABEZADO *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Gestión de soporte</h1>
+            <p class="text-muted mb-0">
+                Consulta y administra los reportes de averías de los clientes de Netix.
+            </p>
+        </div>
+
+        <button type="button"
+                id="btnNuevaSolicitud"
+                class="btn btn-primary">
+            + Nueva solicitud
+        </button>
+    </div>
+
+    @* PANTALLA PRINCIPAL *@
+    <div id="panelPrincipalSoporte">
+
+        @* INDICADORES *@
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-muted small">Tickets abiertos</div>
+                        <h3 class="fw-bold mb-0">@Model.Count(x => x.EstadoTicket == "Abierto")</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-muted small">En proceso</div>
+                        <h3 class="fw-bold mb-0">@Model.Count(x => x.EstadoTicket == "En proceso")</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-muted small">Resueltos</div>
+                        <h3 class="fw-bold mb-0">@Model.Count(x => x.EstadoTicket == "Resuelto")</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* BUSQUEDA Y FILTROS *@
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-5">
+                        <label for="buscarSolicitud" class="form-label">
+                            Buscar solicitud
+                        </label>
+                        <input type="search"
+                               id="buscarSolicitud"
+                               class="form-control"
+                               placeholder="Número de ticket, cliente o avería">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="estadoSolicitud" class="form-label">
+                            Estado
+                        </label>
+                        <select id="estadoSolicitud" class="form-select">
+                            <option value="">Todos los estados</option>
+                            <option>Abierto</option>
+                            <option>Asignado</option>
+                            <option>En proceso</option>
+                            <option>En espera del cliente</option>
+                            <option>Resuelto</option>
+                            <option>Cerrado</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="prioridadSolicitud" class="form-label">
+                            Prioridad
+                        </label>
+                        <select id="prioridadSolicitud" class="form-select">
+                            <option value="">Todas las prioridades</option>
+                            <option>Baja</option>
+                            <option>Media</option>
+                            <option>Alta</option>
+                            <option>Crítica</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        @* LISTADO DE SOLICITUDES *@
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Solicitudes registradas</h5>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N.º ticket</th>
+                                <th>Cliente</th>
+                                <th>Tipo de avería</th>
+                                <th>Prioridad</th>
+                                <th>Estado</th>
+                                <th>Técnico</th>
+                                <th>Fecha</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ticketsSoporte">
+                            @foreach (var t in Model)
+                            {
+                                <tr data-estado="@t.EstadoTicket" data-prioridad="@t.Prioridad">
+                                    <td>@t.NumeroTicket</td>
+                                    <td class="nombreCliente" data-cliente="@t.ClienteId"></td>
+                                    <td>@t.TipoAveria</td>
+                                    <td>@t.Prioridad</td>
+                                    <td>@t.EstadoTicket</td>
+                                    <td>@t.TecnicoAsignado</td>
+                                    <td>@t.FechaHoraReporte.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td><button type="button" class="btn btn-sm btn-outline-primary editarTicket" data-id="@t.Id">Consultar / editar</button></td>
+                                </tr>
+                            }
+                            @if (Model.Count == 0)
+                            {
+                                <tr><td colspan="8" class="text-center py-4">No hay solicitudes registradas.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white text-muted">
+                Total de solicitudes: @Model.Count
+            </div>
+        </div>
+
+    </div>
+
+
+    @* FORMULARIO DE NUEVA SOLICITUD *@
+    <div id="panelFormularioSoporte" class="d-none">
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="fw-bold mb-0">
+                    Registrar solicitud de soporte
+                </h5>
+            </div>
+
+            <div class="card-body">
+
+                <form id="formSolicitudSoporte" asp-action="Guardar" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="0" />
+                    <input type="hidden" name="OperacionId" />
+                    <input type="hidden" name="versionTexto" />
+
+                    @* 1. IDENTIFICACIÓN DEL REPORTE *@
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                1. Identificación del reporte
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label for="numeroTicket" class="form-label">
+                                        Número de ticket
+                                    </label>
+                                    <input type="text"
+                                           id="numeroTicket"
+                                           name="NumeroTicket"
+                                           class="form-control bg-light"
+                                           placeholder="Se asignará al guardar"
+                                           readonly>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaHoraReporte" class="form-label">
+                                        Fecha y hora del reporte
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaHoraReporte"
+                                           name="FechaHoraReporte"
+                                           class="form-control bg-light"
+                                           readonly>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="canalRecepcion" class="form-label">
+                                        Canal de recepción
+                                    </label>
+                                    <select id="canalRecepcion"
+                                            name="CanalRecepcion"
+                                            class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Llamada</option>
+                                        <option>WhatsApp</option>
+                                        <option>Presencial</option>
+                                        <option>App/Web</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="empleadoRegistro" class="form-label">
+                                        Empleado que registró
+                                    </label>
+                                    <input type="text"
+                                           readonly id="empleadoRegistro"
+                                           name="EmpleadoRegistro"
+                                           class="form-control"
+                                           placeholder="Nombre del empleado">
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @* 2. CLIENTE Y SERVICIO AFECTADO *@
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                2. Cliente y servicio afectado
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+
+                                <div class="col-md-6">
+                                    <label for="buscarClienteSoporte" class="form-label">
+                                        Buscar cliente por nombre
+                                    </label>
+
+                                    <input type="search"
+                                           id="buscarClienteSoporte"
+                                           class="form-control"
+                                           placeholder="Escriba el nombre del cliente"
+                                           autocomplete="off">
+
+                                    <input type="hidden"
+                                           id="clienteSoporte"
+                                           name="ClienteId">
+
+                                    <div id="resultadosClientesSoporte"
+                                         class="list-group mt-2 d-none">
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Escriba el nombre para buscar un cliente registrado.
+                                    </small>
+                                </div>
+
+
+                                <div class="col-md-6">
+                                    <label for="telefonoClienteSoporte" class="form-label">
+                                        Teléfono de contacto
+                                    </label>
+                                    <input type="tel"
+                                           id="telefonoClienteSoporte"
+                                           name="TelefonoContacto"
+                                           class="form-control bg-light"
+                                           readonly>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="servicioSoporte" class="form-label">
+                                        Contrato / servicio afectado
+                                    </label>
+                                    <select id="servicioSoporte"
+                                            name="ServicioId"
+                                            class="form-select">
+                                        <option value="">Seleccione un servicio</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="planSoporte" class="form-label">
+                                        Plan contratado
+                                    </label>
+
+                                    <input type="text"
+                                           id="planSoporte"
+                                           name="PlanContratado"
+                                           class="form-control bg-light"
+                                           readonly>
+
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="velocidadSoporte" class="form-label">
+                                        Velocidad contratada
+                                    </label>
+                                    <input type="text"
+                                           id="velocidadSoporte"
+                                           name="VelocidadContratada"
+                                           class="form-control"
+                                           readonly>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="sectorSoporte" class="form-label">
+                                        Sector
+                                    </label>
+
+                                    <input type="text"
+                                           id="sectorSoporte"
+                                           name="Sector"
+                                           class="form-control bg-light"
+                                           readonly>
+
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="direccionSoporte" class="form-label">
+                                        Dirección de instalación
+                                    </label>
+                                    <input type="text"
+                                           id="direccionSoporte"
+                                           name="DireccionInstalacion"
+                                           class="form-control bg-light"
+                                           readonly>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @* 3. DETALLE DE LA AVERÍA *@
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                3. Detalle de la avería
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label for="tipoAveria" class="form-label">
+                                        Tipo de avería
+                                    </label>
+                                    <select id="tipoAveria"
+                                            name="TipoAveria"
+                                            class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Lentitud</option>
+                                        <option>Sin conexión</option>
+                                        <option>Intermitencia</option>
+                                        <option>Cortes frecuentes</option>
+                                        <option>Daño físico de cable/equipo</option>
+                                        <option>Otro</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaInicioFalla" class="form-label">
+                                        Fecha y hora de inicio de la falla
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaInicioFalla"
+                                           name="FechaInicioFalla"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="equipoAfectado" class="form-label">
+                                        Equipo afectado
+                                    </label>
+                                    <select id="equipoAfectado"
+                                            name="EquipoAfectado"
+                                            class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Router</option>
+                                        <option>ONU / ONT</option>
+                                        <option>Antena</option>
+                                        <option>Cable</option>
+                                        <option>Otro</option>
+                                        <option>No identificado</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="prioridadRegistro" class="form-label">
+                                        Prioridad
+                                    </label>
+                                    <select id="prioridadRegistro"
+                                            name="Prioridad"
+                                            class="form-select">
+                                        <option value="">Seleccione...</option>
+                                        <option>Baja</option>
+                                        <option>Media</option>
+                                        <option>Alta</option>
+                                        <option>Crítica</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="descripcionAveria" class="form-label">
+                                        Descripción del problema
+                                    </label>
+                                    <textarea id="descripcionAveria"
+                                              name="DescripcionProblema"
+                                              class="form-control"
+                                              rows="4"
+                                              placeholder="Describa la avería reportada por el cliente"></textarea>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @* 4. ATENCIÓN Y SEGUIMIENTO *@
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                4. Atención y seguimiento
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label for="estadoTicketRegistro" class="form-label">
+                                        Estado del ticket
+                                    </label>
+                                    <select id="estadoTicketRegistro"
+                                            name="EstadoTicket"
+                                            class="form-select">
+                                        <option>Abierto</option>
+                                        <option>Asignado</option>
+                                        <option>En proceso</option>
+                                        <option>En espera del cliente</option>
+                                        <option>Resuelto</option>
+                                        <option>Cerrado</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="tecnicoAsignado" class="form-label">
+                                        Técnico asignado
+                                    </label>
+                                    <input type="text"
+                                           id="tecnicoAsignado"
+                                           name="TecnicoAsignado"
+                                           class="form-control"
+                                           placeholder="Nombre del técnico">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaAsignacion" class="form-label">
+                                        Fecha y hora de asignación
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaAsignacion"
+                                           name="FechaAsignacion"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaVisita" class="form-label">
+                                        Fecha programada de visita
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaVisita"
+                                           name="FechaVisita"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="diagnosticoTecnico" class="form-label">
+                                        Diagnóstico del técnico
+                                    </label>
+                                    <textarea id="diagnosticoTecnico"
+                                              name="DiagnosticoTecnico"
+                                              class="form-control"
+                                              rows="3"></textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="solucionAplicada" class="form-label">
+                                        Solución aplicada
+                                    </label>
+                                    <textarea id="solucionAplicada"
+                                              name="SolucionAplicada"
+                                              class="form-control"
+                                              rows="3"></textarea>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaResolucion" class="form-label">
+                                        Fecha y hora de resolución
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaResolucion"
+                                           name="FechaResolucion"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="observacionesSoporte" class="form-label">
+                                        Observaciones
+                                    </label>
+                                    <textarea id="observacionesSoporte"
+                                              name="Observaciones"
+                                              class="form-control"
+                                              rows="3"></textarea>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @* 5. CIERRE *@
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                5. Cierre del ticket
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label for="conformidadCliente" class="form-label">
+                                        Conformidad del cliente
+                                    </label>
+                                    <select id="conformidadCliente"
+                                            name="ConformidadCliente"
+                                            class="form-select">
+                                        <option value="">Pendiente de confirmar</option>
+                                        <option value="Si">Sí</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="fechaCierre" class="form-label">
+                                        Fecha de cierre
+                                    </label>
+                                    <input type="datetime-local"
+                                           id="fechaCierre"
+                                           name="FechaCierre"
+                                           class="form-control">
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @* BOTONES *@
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+
+                        <button type="button"
+                                id="btnCancelarSolicitud"
+                                class="btn btn-outline-secondary">
+                            Cancelar
+                        </button>
+
+                        <button type="submit"
+                                id="btnGuardarSolicitud"
+                                class="btn btn-primary">
+                            Guardar solicitud
+                        </button>
+
+                    </div>
+
+
+
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        const clientes = @Html.Raw(JsonSerializer.Serialize(ViewBag.Clientes));
+        const contratos = @Html.Raw(JsonSerializer.Serialize(ViewBag.Contratos));
+        const tickets = @Html.Raw(JsonSerializer.Serialize(Model));
+        const $ = id => document.getElementById(id);
+        const f = $('formSolicitudSoporte'), buscar = $('buscarClienteSoporte'), lista = $('resultadosClientesSoporte'), servicio = $('servicioSoporte');
+        const campo = (n,v) => { if(f.elements.namedItem(n)) f.elements.namedItem(n).value = v ?? ''; };
+        function elegir(c, id) {
+        buscar.value = c.nombre; campo('ClienteId',c.id); campo('TelefonoContacto',c.telefono); campo('Sector',c.sector); campo('DireccionInstalacion',c.direccion);
+        servicio.replaceChildren(new Option('Seleccione un servicio',''));
+        contratos.filter(x=>x.clienteId===c.id).forEach(x=>servicio.add(new Option('CON-'+String(x.id).padStart(8,'0')+' - '+x.plan,x.id)));
+        servicio.value=id??''; servicio.dispatchEvent(new Event('change')); lista.classList.add('d-none');
+        }
+        servicio.addEventListener('change',()=>{const c=contratos.find(x=>x.id===Number(servicio.value));campo('PlanContratado',c?.plan);campo('VelocidadContratada',c?.velocidad);});
+        buscar.addEventListener('input',()=>{campo('ClienteId','');servicio.replaceChildren(new Option('Seleccione un servicio',''));servicio.dispatchEvent(new Event('change'));['TelefonoContacto','Sector','DireccionInstalacion'].forEach(n=>campo(n,''));lista.replaceChildren();lista.classList.toggle('d-none',buscar.value.trim().length<2);if(buscar.value.trim().length<2)return;clientes.filter(c=>c.nombre.toLowerCase().includes(buscar.value.trim().toLowerCase())).slice(0,30).forEach(c=>{const b=document.createElement('button');b.type='button';b.className='list-group-item list-group-item-action';b.textContent=c.nombre;b.onclick=()=>elegir(c);lista.append(b);});});
+        function abrir(){ $('panelPrincipalSoporte').classList.add('d-none');$('panelFormularioSoporte').classList.remove('d-none');window.scrollTo(0,0); }
+        $('btnNuevaSolicitud').onclick=()=>{f.reset();buscar.readOnly=false;servicio.disabled=false;servicio.replaceChildren(new Option('Seleccione un servicio',''));lista.classList.add('d-none');campo('Id',0);campo('ClienteId','');campo('versionTexto','');campo('OperacionId',crypto.randomUUID());campo('EmpleadoRegistro',@Html.Raw(JsonSerializer.Serialize(User.Identity?.Name)));campo('FechaHoraReporte',new Date(Date.now()-4*3600000).toISOString().slice(0,16));abrir();};
+        $('btnCancelarSolicitud').onclick=()=>{$('panelFormularioSoporte').classList.add('d-none');$('panelPrincipalSoporte').classList.remove('d-none');};
+        document.querySelectorAll('.nombreCliente').forEach(el=>el.textContent=clientes.find(c=>c.id===Number(el.dataset.cliente))?.nombre??'');
+        document.querySelectorAll('.editarTicket').forEach(b=>b.onclick=()=>{const t=tickets.find(x=>x.Id===Number(b.dataset.id));f.reset();Object.entries(t).forEach(([k,v])=>campo(k,k.startsWith('Fecha')&&v?v.slice(0,16):v));campo('versionTexto',t.Version);elegir(clientes.find(c=>c.id===t.ClienteId),t.ServicioId);buscar.readOnly=true;abrir();});
+        function filtrar(){document.querySelectorAll('#ticketsSoporte tr[data-estado]').forEach(r=>r.hidden= !r.textContent.toLowerCase().includes($('buscarSolicitud').value.toLowerCase()) || ($('estadoSolicitud').value!==''&&r.dataset.estado!==$('estadoSolicitud').value) || ($('prioridadSolicitud').value!==''&&r.dataset.prioridad!==$('prioridadSolicitud').value));}
+        ['buscarSolicitud','estadoSolicitud','prioridadSolicitud'].forEach(id=>$(id).addEventListener('input',filtrar));
+        f.addEventListener('submit',e=>{if(!f.elements.ClienteId.value||!servicio.value){e.preventDefault();alert('Seleccione un cliente y su contrato.');}});
+        });
+    </script>
+}

@@ -1,0 +1,37 @@
+﻿@model List<Netix.Models.ConfiguracionNotificacion>
+@{
+    ViewData["Title"] = "Notificaciones";
+}
+<h1>Configuración de notificaciones</h1>
+<div class="alert alert-info">Envíos deshabilitados. Esta pantalla solo guarda la configuración.</div>
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@foreach (var canal in new[] { "Correo", "WhatsApp", "SMS" })
+{
+    var item = Model.SingleOrDefault(x => x.Canal == canal);
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <h4>@canal</h4>
+            <form asp-action="Guardar" method="post" autocomplete="off">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="canal" value="@canal" />
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="proveedor-@canal">Proveedor / servidor</label><input class="form-control" id="proveedor-@canal" name="proveedor" maxlength="250" value="@item?.Proveedor" /></div>
+                    <div class="col-md-6"><label class="form-label" for="usuario-@canal">Usuario / identificador</label><input class="form-control" id="usuario-@canal" name="usuario" maxlength="250" value="@item?.Usuario" /></div>
+                    <div class="col-md-6"><label class="form-label" for="remitente-@canal">Remitente</label><input class="form-control" id="remitente-@canal" name="remitente" maxlength="250" value="@item?.Remitente" /></div>
+                    @if (canal == "Correo")
+                    {
+                        <div class="col-md-6"><label class="form-label" for="puerto-@canal">Puerto SMTP</label><input class="form-control" id="puerto-@canal" name="puerto" type="number" min="1" max="65535" required value="@(item?.Puerto ?? 587)" /></div>
+                    }
+                    <div class="col-md-6"><label class="form-label" for="credencial-@canal">Contraseña / token</label><input class="form-control" id="credencial-@canal" name="credencial" type="password" autocomplete="new-password" maxlength="4096" /><small class="text-muted">Dejar vacío para conservar la credencial anterior.</small></div>
+                </div><button class="btn btn-primary mt-3" type="submit">Guardar configuración</button>
+            </form>
+        </div>
+    </div>
+}

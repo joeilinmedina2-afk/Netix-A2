@@ -1,0 +1,240 @@
+﻿@{
+    ViewData["Title"] = "Panel principal";
+
+    bool esAdministrador = User.IsInRole("Administrador");
+    bool esSecretaria = User.IsInRole("Secretaria");
+}
+
+<div class="container-fluid">
+
+    @* 1. ENCABEZADO *@
+    <div class="mb-4">
+        <h1 class="fw-bold">Bienvenido a Netix</h1>
+
+        <p class="text-muted">
+            Plataforma de gestión de clientes y servicios de internet.
+        </p>
+
+        @if (esAdministrador)
+        {
+            <span class="badge bg-primary">Administrador</span>
+        }
+        else if (esSecretaria)
+        {
+            <span class="badge bg-secondary">Secretaria</span>
+        }
+    </div>
+
+    @* 2. INDICADORES PRINCIPALES *@
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Clientes registrados</h6>
+                    <h2 class="fw-bold text-primary">
+                        @ViewBag.ClientesRegistrados
+                    </h2>
+                    <p class="mb-0">
+                        @ViewBag.ClientesActivos clientes activos
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Contratos activos</h6>
+                    <h2 class="fw-bold text-success">
+                        @ViewBag.ServiciosActivos
+                    </h2>
+                    <p class="mb-0">Servicios contratados vigentes</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Facturas pendientes</h6>
+                    <h2 class="fw-bold text-warning">
+                        @ViewBag.FacturasPendientes
+                    </h2>
+                    <p class="mb-0">
+                        @ViewBag.FacturasVencidas facturas vencidas
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @if (esAdministrador)
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Solicitudes de suspensión</h6>
+                        <h2 class="fw-bold text-danger">
+                            @ViewBag.SuspensionesRegistradas
+                        </h2>
+                        <p class="mb-0">Solicitudes sin cancelar</p>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    @* 3. FACTURACIÓN, PAGOS Y SOPORTE *@
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Saldo pendiente</h6>
+                    <h2 class="fw-bold text-danger">
+                        RD$ @(((decimal)ViewBag.SaldoPendiente).ToString("N2"))
+                    </h2>
+                    <p class="mb-0">Total por cobrar</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Pagos del mes</h6>
+                    <h2 class="fw-bold text-success">
+                        @ViewBag.PagosMes
+                    </h2>
+                    <p class="mb-0">Pagos registrados</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 @(esAdministrador ? "col-xl-3" : "col-xl-4")">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Soporte técnico</h6>
+                    <h2 class="fw-bold text-primary">
+                        @ViewBag.TicketsPendientes
+                    </h2>
+                    <p class="mb-0">Solicitudes pendientes</p>
+                </div>
+            </div>
+        </div>
+
+        @if (esAdministrador)
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Cobros del mes</h6>
+                        <h2 class="fw-bold text-success">
+                            RD$ @(((decimal)ViewBag.IngresosMes).ToString("N2"))
+                        </h2>
+                        <p class="mb-0">Pagos no anulados</p>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    @* 4. ACCESOS RÁPIDOS *@
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Accesos rápidos</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Clientes"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Gestionar clientes
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Contratos"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        @(esAdministrador
+                                                ? "Gestionar contratos"
+                                                : "Consultar contratos")
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Planes"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        @(esAdministrador
+                                                ? "Gestionar planes"
+                                                : "Consultar planes")
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Servicios"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        @(esAdministrador
+                                                ? "Gestionar servicios"
+                                                : "Consultar servicios")
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Facturas"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Administrar facturas
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Pagos"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Registrar pagos
+                    </a>
+                </div>
+
+                @if (esAdministrador)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <a asp-controller="Suspensiones"
+                           asp-action="Index"
+                           class="btn btn-outline-primary w-100 py-3">
+                            Gestionar suspensiones
+                        </a>
+                    </div>
+                }
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Soporte"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Soporte técnico
+                    </a>
+                </div>
+
+                @if (esAdministrador)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <a asp-controller="Sistemas"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary w-100 py-3">
+                            Sistemas / Router
+                        </a>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</div>

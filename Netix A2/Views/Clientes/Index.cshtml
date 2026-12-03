@@ -1,0 +1,1784 @@
+﻿@model List<Netix.Models.Cliente>
+@{
+    ViewData["Title"] = "Gestión de clientes";
+    bool esAdministrador = User.IsInRole("Administrador");
+    var conexiones = ViewData["Conexiones"] as Dictionary<int, string[]> ?? new Dictionary<int, string[]>();
+}
+
+<div class="container-fluid py-4">
+
+
+    @* ENCABEZADO DEL MÓDULO *@
+
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">Gestión de clientes</h2>
+            <p class="text-muted mb-0">
+                Administración de conexiones, clientes y facturación.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6 p-2">
+            NETIX | CLIENTES
+        </span>
+
+    </div>
+
+
+    @* SELECCIÓN DE ZONA O SERVIDOR *@
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-hdd-network me-2"></i>
+                Zona o servidor de conexión
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-lg-9">
+
+                    <label for="zonaCliente" class="form-label fw-semibold">
+                        Seleccione la zona o servidor
+                    </label>
+
+
+                    @* ZONA O SERVIDOR - MIKROTIK REGISTRADOS EN NETIXDB *@
+
+                    <select id="zonaCliente"
+                            class="form-select form-select-lg">
+
+                        <option value="">
+                            Seleccione una zona o servidor...
+                        </option>
+
+                    </select>
+
+                    <div id="estadoCargaMikroTik" class="form-text" role="status">
+                        Cargando MikroTik registrados...
+                    </div>
+
+
+
+
+                    @* Los MikroTik registrados se cargarán desde la base de datos NetixDB. *@
+
+
+                </div>
+
+                <div class="col-lg-3">
+
+                    <button type="button"
+                            id="btnAgregarCliente"
+                            class="btn btn-success btn-lg w-100"
+                            disabled>
+
+                        <span class="me-1">+</span>
+                        Agregar cliente
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="mensajeZona"
+                 class="alert alert-warning mt-3 mb-0 d-none"
+                 role="status">
+            </div>
+
+        </div>
+    </div>
+
+
+    @* FORMULARIO GENERAL DEL CLIENTE *@
+
+    <div id="contenedorFormulario" class="d-none">
+
+        <div class="alert alert-primary border-0 shadow-sm mb-4">
+
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+
+                <div>
+                    <strong id="tituloFormularioCliente">Registro de nuevo cliente</strong>
+                    <div class="small mt-1">
+                        Complete los datos de conexión, identificación
+                        y facturación.
+                    </div>
+                </div>
+
+                <div>
+                    <span class="badge bg-primary">
+                        Zona seleccionada:
+                        <span id="zonaSeleccionadaTexto"></span>
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <form id="formCliente" asp-controller="Clientes" asp-action="Crear" method="post" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="clienteId" name="id" disabled />
+
+            <input type="hidden" id="zonaSeleccionada" name="ZonaSeleccionada" />
+
+            @* DATOS DEL CLIENTE *@
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-primary text-white py-3">
+
+                    <h5 class="mb-0">
+                        1. Datos del cliente
+                    </h5>
+
+                    <small>
+                        Identificación, contacto y ubicación.
+                    </small>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label for="nombres" class="form-label">
+                                Nombres <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="nombres"
+                                   name="Nombres"
+                                   class="form-control"
+                                   maxlength="50"
+                                   required />
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label for="apellidos" class="form-label">
+                                Apellidos <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="apellidos"
+                                   name="Apellidos"
+                                   class="form-control"
+                                   maxlength="50"
+                                   required />
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label for="tipoDocumento" class="form-label">
+                                Tipo de identificación
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select id="tipoDocumento"
+                                    name="TipoDocumento"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    Seleccione...
+                                </option>
+
+                                <option value="Cedula">
+                                    Cédula dominicana
+                                </option>
+
+                                <option value="RNC">RNC</option>
+                                <option value="Pasaporte">
+                                    Pasaporte
+                                </option>
+
+                                <option value="Residencia">
+                                    Documento de residencia
+                                </option>
+
+                                <option value="Otro">
+                                    Otro documento válido
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label for="numeroDocumento" class="form-label">
+                                Número de identificación
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="numeroDocumento"
+                                   name="NumeroDocumento"
+                                   class="form-control"
+                                   maxlength="20"
+                                   required />
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label for="correo" class="form-label">
+                                Correo electrónico
+                            </label>
+
+                            <input type="email"
+                                   id="correo"
+                                   name="Correo"
+                                   class="form-control"
+                                   maxlength="100"
+                                   autocomplete="email" />
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label for="telefono" class="form-label">
+                                Teléfono celular
+                            </label>
+
+                            <input type="tel"
+                                   id="telefono"
+                                   name="Telefono"
+                                   class="form-control"
+                                   maxlength="20"
+                                   autocomplete="tel" inputmode="numeric" pattern="(?:[0-9]{10}|[0-9]{3}-[0-9]{3}-[0-9]{4})" title="10 dígitos, por ejemplo 809-555-0103" />
+
+                        </div>
+
+
+                        <div class="col-12">
+
+                            <label for="direccion" class="form-label">
+                                Dirección
+                            </label>
+
+                            <input type="text"
+                                   id="direccion"
+                                   name="Direccion"
+                                   class="form-control"
+                                   maxlength="150"
+                                   placeholder="Calle, número y referencias" />
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="barrioLocalidadDepartamento" class="form-label">
+                                Barrio / Localidad / Departamento
+                            </label>
+
+                            <input type="text"
+                                   id="barrioLocalidadDepartamento"
+                                   name="BarrioLocalidadDepartamento"
+                                   class="form-control"
+                                   maxlength="80"
+                                   placeholder="Barrio, localidad o sector" />
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="provincia" class="form-label">
+                                Provincia
+                            </label>
+
+                            <select id="provincia"
+                                    name="ProvinciaId"
+                                    class="form-select">
+
+                                <option value="">
+                                    Seleccione una provincia...
+                                </option>
+                                <option value="Azua">Azua</option>
+                                <option value="Bahoruco">Bahoruco</option>
+                                <option value="Barahona">Barahona</option>
+                                <option value="Dajabón">Dajabón</option>
+                                <option value="Distrito Nacional">Distrito Nacional</option>
+                                <option value="Duarte">Duarte</option>
+                                <option value="Elías Piña">Elías Piña</option>
+                                <option value="El Seibo">El Seibo</option>
+                                <option value="Espaillat">Espaillat</option>
+                                <option value="Hato Mayor">Hato Mayor</option>
+                                <option value="Hermanas Mirabal">Hermanas Mirabal</option>
+                                <option value="Independencia">Independencia</option>
+                                <option value="La Altagracia">La Altagracia</option>
+                                <option value="La Romana">La Romana</option>
+                                <option value="La Vega">La Vega</option>
+                                <option value="María Trinidad Sánchez">María Trinidad Sánchez</option>
+                                <option value="Monseñor Nouel">Monseñor Nouel</option>
+                                <option value="Monte Cristi">Monte Cristi</option>
+                                <option value="Monte Plata">Monte Plata</option>
+                                <option value="Pedernales">Pedernales</option>
+                                <option value="Peravia">Peravia</option>
+                                <option value="Puerto Plata">Puerto Plata</option>
+                                <option value="Samaná">Samaná</option>
+                                <option value="San Cristóbal">San Cristóbal</option>
+                                <option value="San José de Ocoa">San José de Ocoa</option>
+                                <option value="San Juan">San Juan</option>
+                                <option value="San Pedro de Macorís">San Pedro de Macorís</option>
+                                <option value="Sánchez Ramírez">Sánchez Ramírez</option>
+                                <option value="Santiago">Santiago</option>
+                                <option value="Santiago Rodríguez">Santiago Rodríguez</option>
+                                <option value="Santo Domingo">Santo Domingo</option>
+                                <option value="Valverde">Valverde</option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="ciudadMunicipio" class="form-label">
+                                Ciudad o municipio
+                            </label>
+
+                            <input type="text"
+                                   id="ciudadMunicipio"
+                                   name="CiudadMunicipio"
+                                   class="form-control"
+                                   maxlength="100" />
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="codigoPostal" class="form-label">
+                                Código postal
+                            </label>
+
+                            <input type="text"
+                                   id="codigoPostal"
+                                   name="CodigoPostal"
+                                   class="form-control"
+                                   maxlength="5" inputmode="numeric" pattern="[0-9]{5}" title="Cinco dígitos" />
+
+                            <div class="form-text">
+                                Campo opcional.
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="formaContratacion" class="form-label">
+                                Forma de contratación
+                            </label>
+
+                            <select id="formaContratacion"
+                                    name="FormaContratacion"
+                                    class="form-select">
+
+                                <option value="">
+                                    Seleccione...
+                                </option>
+
+                                <option value="Presencial">
+                                    Presencial
+                                </option>
+
+                                <option value="Telefonica">
+                                    Telefónica
+                                </option>
+
+                                <option value="A solicitud">A solicitud</option>
+                                <option value="Digital">
+                                    Digital
+                                </option>
+
+                                <option value="Otro">
+                                    Otro medio
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            @* DATOS DE CONEXIÓN *@
+            @* El administrador puede editar esta configuración. *@
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-primary text-white py-3">
+
+                    <h5 class="mb-0">
+                        2. Datos de conexión
+                    </h5>
+
+                    <small>
+                        Configuración de acceso y servicio de internet.
+                    </small>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="secretPppoe" class="form-label">
+                                Nombre Secret PPPoE
+                            </label>
+
+                            <input type="text"
+                                   id="secretPppoe"
+                                   name="SecretPppoe"
+                                   class="form-control"
+                                   required
+                                   maxlength="100"
+                                   placeholder="Usuario PPPoE" />
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="passwordPppoe" class="form-label">
+                                Contraseña PPPoE
+                            </label>
+
+                            <div class="input-group">
+                                <input type="password"
+                                       id="passwordPppoe"
+                                       name="PasswordPppoe"
+                                       class="form-control"
+                                       required
+                                       maxlength="128"
+                                       autocomplete="new-password"
+                                       placeholder="Contraseña de conexión" />
+                                <button type="button"
+                                        id="btnMostrarPasswordPppoe"
+                                        class="btn btn-outline-secondary"
+                                        aria-label="Mostrar contraseña PPPoE"
+                                        aria-pressed="false"
+                                        title="Mostrar contraseña PPPoE">
+                                    <svg id="iconoMostrarPasswordPppoe" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                    <svg id="iconoOcultarPasswordPppoe" class="d-none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.576 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />
+                                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                                        <path d="m2 2 20 20" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="form-text">
+                                No debe mostrarse en listados generales.
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-12" id="opcionVincularPppoe">
+                            <div class="form-check border rounded p-3 ps-5">
+                                <input class="form-check-input" type="checkbox" id="vincularPppoeExistente"
+                                       name="VincularPppoeExistente" value="true" />
+                                <label class="form-check-label fw-semibold" for="vincularPppoeExistente">
+                                    Vincular usuario PPPoE existente en MikroTik (solo administrador)
+                                </label>
+                                <div class="form-text">Netix consultará el Secret y tomará su IP fija. No lo creará ni modificará.
+                                    El usuario, perfil y contraseña introducida deben corresponder a la cuenta existente.
+                                    La contraseña se almacena protegida en Netix, pero no se cambia en MikroTik.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="remoteAddressPppoe" class="form-label">
+                                Remote address PPPoE
+                            </label>
+
+                            <select id="remoteAddressPppoe" name="RemoteAddressPppoe" class="form-select">
+                                <option value="">Sin IP fija / perfil PPPoE</option>
+                            </select>
+
+                            <div class="form-text">
+                                <span id="estadoIps" role="status">Seleccione un servidor. Las IP detectadas no se reservan en MikroTik.</span>
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="routerCliente" class="form-label">
+                                Router del cliente
+                            </label>
+
+                            <input type="text" id="routerCliente" name="RouterCliente" class="form-control" maxlength="100" placeholder="Nombre del router" />
+
+                            <div class="form-text">
+                                Introduzca el nombre del router registrado o conocido.
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="zonaConexion" class="form-label">
+                                Zona del cliente
+                            </label>
+
+                            <select id="zonaConexion" class="form-select" disabled></select>
+
+                        </div>
+
+
+                        <div class="col-md-6 col-xl-4">
+
+                            <label for="planInternet" class="form-label">
+                                Plan de internet
+                            </label>
+
+                            <select id="planInternet"
+                                    name="PlanInternet"
+                                    class="form-select">
+
+                                <option value="">
+                                    Seleccione un plan...
+                                </option>
+
+                            </select>
+
+                            <div id="estadoCargaPlanes" class="form-text" role="status">
+                                Cargando planes disponibles de NetixDB...
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+
+
+
+
+            @* DATOS DE FACTURACIÓN *@
+            @* El administrador puede editar esta configuración. *@
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0">3. Datos de facturación</h5>
+                    <small>Configuración de facturas, pagos, avisos y cortes.</small>
+                </div>
+
+                <div class="card-body p-4">
+
+                    @* CONFIGURACIÓN HEREDADA DE LA ZONA *@
+                    <div class="alert alert-info">
+                        <strong>Nota:</strong> Los valores podrán heredarse
+                        de la zona seleccionada. Modifíquelos cuando el
+                        cliente necesite condiciones particulares.
+                    </div>
+
+                    <div class="row g-3">
+
+                        @* TIPO DE FACTURACIÓN *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="tipoFacturacion">
+                                Tipo de facturación
+                            </label>
+                            <select id="tipoFacturacion"
+                                    name="TipoFacturacion"
+                                    class="form-select">
+                                <option value="Prepago">Prepago</option>
+                                <option value="Pospago">Pospago</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="periodoFacturacion" class="form-label">Período de facturación (prepago)</label>
+                            <select id="periodoFacturacion" name="PeriodoFacturacion" class="form-select">
+                                <option value="MesActual">Mes en curso</option>
+                                <option value="MesSiguiente">Mes siguiente (anticipado)</option>
+                            </select>
+                        </div>
+                        @* AVISO AL CREAR FACTURAS *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="tipoAviso">
+                                Tipo de aviso al crear facturas
+                            </label>
+                            <select id="tipoAviso"
+                                    name="TipoAviso"
+                                    class="form-select">
+                                <option value="Correo">Correo electrónico</option>
+                                <option value="WhatsApp">WhatsApp</option>
+                                <option value="SMS">SMS</option>
+                                <option value="Ninguno">Sin aviso</option>
+                            </select>
+                        </div>
+
+                        @* DÍA Y HORA DE CREACIÓN DE FACTURA *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="diaFacturacion">
+                                Crear factura
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <select id="diaFacturacion"
+                                            name="DiaFacturacion"
+                                            class="form-select">
+                                        @for (int dia = 1; dia <= 31; dia++)
+                                        {
+                                            if (dia == 22)
+                                            {
+                                                <option value="@dia" selected>
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@dia">
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <input type="time"
+                                           id="horaFacturacion"
+                                           name="HoraFacturacion"
+                                           class="form-control"
+                                           value="12:00" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @* DÍA DE PAGO *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="diaPago">
+                                Día de pago
+                            </label>
+                            <select id="diaPago"
+                                    name="DiaPago"
+                                    class="form-select">
+                                @for (int dia = 1; dia <= 31; dia++)
+                                {
+                                    if (dia == 30)
+                                    {
+                                        <option value="@dia" selected>
+                                            Día @dia de cada mes
+                                        </option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@dia">
+                                            Día @dia de cada mes
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        @* RECORDATORIO DE PAGO *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="diaRecordatorio">
+                                Recordatorio de pago
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <select id="diaRecordatorio"
+                                            name="DiaRecordatorio"
+                                            class="form-select">
+                                        @for (int dia = 1; dia <= 31; dia++)
+                                        {
+                                            if (dia == 26)
+                                            {
+                                                <option value="@dia" selected>
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@dia">
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <input type="time"
+                                           id="horaRecordatorio"
+                                           name="HoraRecordatorio"
+                                           class="form-control"
+                                           value="12:46" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @* DÍA Y HORA DE CORTE *@
+                        <div class="col-md-6 @(esAdministrador ? "" : "d-none")">
+                            <label class="form-label" for="diaCorte">
+                                Día de corte
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <select id="diaCorte"
+                                            name="DiaCorte"
+                                            class="form-select">
+                                        @for (int dia = 1; dia <= 31; dia++)
+                                        {
+                                            if (dia == 8)
+                                            {
+                                                <option value="@dia" selected>
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@dia">
+                                                    Día @dia de cada mes
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <input type="time"
+                                           id="horaCorte"
+                                           name="HoraCorte"
+                                           class="form-control"
+                                           value="12:00" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @* FACTURAS VENCIDAS PARA SUSPENSIÓN *@
+                        <div class="col-md-6 @(esAdministrador ? "" : "d-none")">
+                            <label class="form-label" for="facturasVencidas">
+                                Suspender servicio después de
+                            </label>
+                            <select id="facturasVencidas"
+                                    name="FacturasVencidas"
+                                    class="form-select">
+                                @for (int cantidad = 1; cantidad <= 12; cantidad++)
+                                {
+                                    <option value="@cantidad">
+                                        @cantidad factura(s) vencida(s)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        @* IMPUESTOS *@
+                        <div class="col-md-6">
+                            <label class="form-label" for="impuestos">
+                                Impuestos (%)
+                            </label>
+                            <input type="number"
+                                   id="impuestos"
+                                   name="Impuestos"
+                                   class="form-control"
+                                   min="0"
+                                   max="100"
+                                   step="0.01"
+                                   value="0" />
+                            <div class="form-text">
+                                Se aplicará según la configuración fiscal
+                                correspondiente.
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+
+                    @* TAREAS PERIÓDICAS *@
+                    <h5 class="fw-bold text-primary mb-3">
+                        Tareas periódicas
+                    </h5>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="notificacionesPush">
+                                Enviar notificaciones push
+                            </label>
+                            <select id="notificacionesPush"
+                                    name="NotificacionesPush"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 @(esAdministrador ? "" : "d-none")">
+                            <label class="form-label" for="corteAutomatico">
+                                Realizar corte automáticamente
+                            </label>
+                            <select id="corteAutomatico"
+                                    name="CorteAutomatico"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="facturacionAutomatica">
+                                Crear facturas automáticamente
+                            </label>
+                            <select id="facturacionAutomatica"
+                                    name="FacturacionAutomatica"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="avisosPantalla">
+                                Mostrar avisos en pantalla automáticamente
+                            </label>
+                            <select id="avisosPantalla"
+                                    name="AvisosPantalla"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="recordatoriosAutomaticos">
+                                Enviar recordatorios de pago automáticamente
+                            </label>
+                            <select id="recordatoriosAutomaticos"
+                                    name="RecordatoriosAutomaticos"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 @(esAdministrador ? "" : "d-none")">
+                            <label class="form-label" for="avisoCorte">
+                                Enviar aviso de corte por SMS o WhatsApp
+                            </label>
+                            <select id="avisoCorte"
+                                    name="AvisoCorte"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+
+                    @* CORREOS AUTOMÁTICOS *@
+                    <h5 class="fw-bold text-primary mb-3">
+                        Correos automáticos
+                    </h5>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6 @(esAdministrador ? "" : "d-none")">
+                            <label class="form-label" for="correoCorte">
+                                Recibir correo de corte automáticamente
+                            </label>
+                            <select id="correoCorte"
+                                    name="CorreoCorte"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="correoFacturas">
+                                Recibir correo de facturas automáticamente
+                            </label>
+                            <select id="correoFacturas"
+                                    name="CorreoFacturas"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="correoAvisos">
+                                Recibir correo de avisos automáticamente
+                            </label>
+                            <select id="correoAvisos"
+                                    name="CorreoAvisos"
+                                    class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-light border mt-4 mb-0">
+                        <strong>Configuración Netix:</strong>
+                        Los días 29, 30 y 31 deberán ajustarse al último
+                        día válido del mes cuando corresponda.
+                        Las tareas automáticas se implementarán
+                        posteriormente en el servidor.
+                    </div>
+
+                </div>
+            </div>
+
+
+            @* BOTONES DEL FORMULARIO *@
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex flex-wrap justify-content-between
+                                align-items-center gap-3">
+
+                        <div id="avisoGuardadoCliente" class="text-muted small">
+                            Al crear un cliente, se guardarán sus datos personales, la conexión PPPoE y la configuración de facturación en NetixDB. La contraseña PPPoE se almacenará protegida.
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <button type="button"
+                                    id="btnCancelar"
+                                    class="btn btn-outline-secondary">
+
+                                Cancelar
+                            </button>
+
+                            <button type="reset"
+                                    class="btn btn-outline-primary">
+
+                                Limpiar formulario
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-success">
+
+                                <span id="textoBotonGuardar">Guardar cliente</span>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div id="mensajeFormulario"
+                         class="alert alert-info mt-3 mb-0 d-none"
+                         role="status"
+                         aria-live="polite">
+                    </div>
+
+                </div>
+            </div>
+
+        </form>
+
+    </div>
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="status">@TempData["Exito"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+    }
+    <div id="panelListadoClientes">
+        @* BÚSQUEDA DE CLIENTES *@
+
+        <div id="seccionBuscarClientes" class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Buscar clientes</h5>
+            </div>
+
+            <div class="card-body p-4">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-lg-9">
+
+                        <label for="buscarCliente" class="form-label">
+                            Nombre, identificación, código o teléfono
+                        </label>
+
+                        <input type="search"
+                               id="buscarCliente"
+                               class="form-control"
+                               placeholder="Escriba los datos del cliente..." />
+
+                    </div>
+
+                    <div class="col-lg-3">
+
+                        <button type="button"
+                                id="btnBuscarCliente"
+                                class="btn btn-primary w-100">
+
+                            Buscar
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        @* LISTADO DE CLIENTES *@
+
+        <div id="seccionListadoClientes" class="card border-0 shadow-sm">
+
+            <div class="card-header bg-white py-3">
+
+                <h5 class="mb-0 fw-bold">Listado de clientes</h5>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Código</th>
+                            <th>Cliente</th>
+                            <th>Identificación</th>
+                            <th>Teléfono</th>
+                            <th>Zona</th>
+                            <th>Plan</th>
+                            <th>Estado</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="tablaClientes">
+                        @if (Model == null || Model.Count == 0)
+                        {
+                            <tr><td colspan="8" class="text-center py-5">No hay clientes registrados todavía.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var cliente in Model)
+                            {
+                                <tr>
+                                    <td>@cliente.Id</td>
+                                    <td>@cliente.Nombres @cliente.Apellidos</td>
+                                    <td>@cliente.NumeroDocumento</td>
+                                    <td>@cliente.Telefono</td>
+                                    <td>@(conexiones.TryGetValue(cliente.Id, out var resumen) ? resumen[0] : "Pendiente")</td>
+                                    <td>@(resumen != null ? resumen[1] : "Pendiente")</td>
+                                    <td><span class="badge @(cliente.Activo ? "bg-success" : "bg-secondary")">@(cliente.Activo ? "Activo" : "Inactivo")</span></td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary btn-editar-cliente"
+                                                data-id="@cliente.Id"
+                                                data-nombres="@cliente.Nombres"
+                                                data-apellidos="@cliente.Apellidos"
+                                                data-tipodocumento="@cliente.TipoDocumento"
+                                                data-numerodocumento="@cliente.NumeroDocumento"
+                                                data-telefono="@cliente.Telefono"
+                                                data-correo="@cliente.Correo"
+                                                data-direccion="@cliente.Direccion"
+                                                data-barrio="@cliente.BarrioLocalidadDepartamento"
+                                                data-provincia="@cliente.ProvinciaId"
+                                                data-ciudad="@cliente.CiudadMunicipio"
+                                                data-codigopostal="@cliente.CodigoPostal"
+                                                data-formacontratacion="@cliente.FormaContratacion">
+                                            <i class="bi bi-pencil-square me-1"></i>Editar
+                                        </button>
+                                        @if (esAdministrador)
+                                        {
+                                            <form asp-action="CambiarEstado" method="post" class="d-inline" onsubmit="return confirm('¿Cambiar el estado administrativo? No se modifica MikroTik.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@cliente.Id" />
+                                                <input type="hidden" name="activo" value="@(cliente.Activo ? "false" : "true")" />
+                                                <button class="btn btn-sm btn-outline-secondary" type="submit">@(cliente.Activo ? "Desactivar" : "Reactivar")</button>
+                                            </form>
+                                            <form asp-action="Eliminar" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar definitivamente este cliente de NetixDB y sus datos de conexión y facturación? No se modifica MikroTik.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@cliente.Id" />
+                                                <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@* COMPORTAMIENTO DE LA INTERFAZ *@
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const zonaCliente = document.getElementById("zonaCliente");
+        // Cargar los MikroTik reales sin alterar el resto del formulario.
+        async function cargarMikroTiks() {
+            const estado = document.getElementById("estadoCargaMikroTik");
+            try {
+                const respuesta = await fetch('@Url.Action("ZonasDisponibles", "Clientes")', {
+                    cache: "no-store"
+                });
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo consultar NetixDB.");
+                }
+                const equipos = await respuesta.json();
+                if (!Array.isArray(equipos)) {
+                    throw new Error("La respuesta no contiene una lista de equipos.");
+                }
+                let activos = 0;
+                equipos.forEach(equipo => {
+                    if (equipo.activo === false) return;
+                    const opcion = document.createElement("option");
+                    opcion.value = equipo.id;
+                    opcion.textContent = equipo.nombre + " - " +
+                        (equipo.zona || "Sin zona");
+                    zonaCliente.appendChild(opcion);
+                    activos++;
+                });
+                estado.textContent = activos > 0
+                    ? "Seleccione el MikroTik donde se conectará el cliente."
+                    : "No hay MikroTik activos registrados en NetixDB.";
+            } catch (error) {
+                estado.textContent = "Error al cargar los MikroTik: " + error.message;
+            }
+        }
+        const cargaZonas = cargarMikroTiks();
+
+        // Cargar los planes disponibles registrados en NetixDB.
+        async function cargarPlanesInternet() {
+            const selector = document.getElementById("planInternet");
+            const estado = document.getElementById("estadoCargaPlanes");
+
+            // Mantener la opción inicial y evitar opciones duplicadas.
+            selector.replaceChildren(new Option("Seleccione un plan...", ""));
+            selector.disabled = true;
+
+            try {
+                const respuesta = await fetch('@Url.Action("Disponibles", "Planes")', {
+                    cache: "no-store"
+                });
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudieron consultar los planes.");
+                }
+
+                const planes = await respuesta.json();
+                if (!Array.isArray(planes)) {
+                    throw new Error("La respuesta de planes no es válida.");
+                }
+
+                planes.forEach(plan => {
+                    const precio = Number(plan.precio).toLocaleString("es-DO", {
+                        style: "currency",
+                        currency: "DOP"
+                    });
+                    const opcion = new Option(
+                        `${plan.nombre} - ${plan.velocidadBajada}/${plan.velocidadSubida} - ${precio}/mes`,
+                        String(plan.id)
+                    );
+                    selector.add(opcion);
+                });
+
+                selector.disabled = planes.length === 0;
+                estado.textContent = planes.length > 0
+                    ? "Seleccione uno de los planes disponibles en NetixDB."
+                    : "No hay planes disponibles registrados en NetixDB.";
+            } catch (error) {
+                estado.textContent = "Error al cargar los planes: " + error.message;
+            }
+        }
+        const cargaPlanes = cargarPlanesInternet();
+
+
+        const btnAgregar = document.getElementById("btnAgregarCliente");
+        const contenedorFormulario =
+            document.getElementById("contenedorFormulario");
+    const panelListadoClientes =
+        document.getElementById("panelListadoClientes");
+
+        const zonaSeleccionada =
+            document.getElementById("zonaSeleccionada");
+
+        const zonaSeleccionadaTexto =
+            document.getElementById("zonaSeleccionadaTexto");
+
+        const zonaConexion =
+            document.getElementById("zonaConexion");
+
+        const mensajeZona = document.getElementById("mensajeZona");
+
+        const formCliente = document.getElementById("formCliente");
+
+        const mensajeFormulario =
+            document.getElementById("mensajeFormulario");
+
+        const btnCancelar = document.getElementById("btnCancelar");
+        const clienteId = document.getElementById("clienteId");
+        const tituloFormulario = document.getElementById("tituloFormularioCliente");
+        const textoBotonGuardar = document.getElementById("textoBotonGuardar");
+        const avisoGuardadoCliente = document.getElementById("avisoGuardadoCliente");
+        const urlCrear = '@Url.Action("Crear", "Clientes")';
+        const admin = @Html.Raw(esAdministrador ? "true" : "false");
+        const urlCompleto = '@Url.Action("EditarCompleto", "Clientes")';
+        const urlEditar = '@Url.Action("Editar", "Clientes")';
+        const urlDatosConexion = '@Url.Action("DatosConexion", "Clientes")';
+        const tarjetasFormulario = formCliente.querySelectorAll(":scope > .card");
+
+        // Impedir el envío mientras no se haya cargado un plan disponible.
+        formCliente.addEventListener("submit", function (evento) {
+            if (clienteId.disabled || formCliente.action.endsWith(urlCompleto)) {
+                if (selectorIp.disabled) {
+                    evento.preventDefault();
+                    mensajeFormulario.textContent = "Espere a que termine la consulta de IP.";
+                    mensajeFormulario.classList.remove("d-none");
+                    return;
+                }
+                const plan = document.getElementById("planInternet");
+                if (plan.disabled || !plan.value) {
+                    evento.preventDefault();
+                    mensajeFormulario.textContent = "Seleccione un plan disponible antes de guardar el cliente.";
+                    mensajeFormulario.classList.remove("d-none");
+                    plan.focus();
+                }
+            }
+        });
+
+        const guardar = formCliente.querySelector('button[type="submit"]');
+        const limpiar = formCliente.querySelector('button[type="reset"]');
+        function configurarSeccionesNoGuardadas(esEdicion) {
+            [1, 2].forEach(i => tarjetasFormulario[i].querySelectorAll("input, select").forEach(c => {
+                c.disabled = esEdicion && !admin;
+            }));
+            zonaConexion.disabled = !esEdicion || !admin;
+            document.getElementById("passwordPppoe").required = !esEdicion;
+        }
+        function seleccionar(campo, valor, etiqueta) {
+            const texto = valor == null ? "" : String(valor);
+            if (campo.tagName === "SELECT" && !Array.from(campo.options).some(o => o.value === texto))
+                campo.add(new Option(etiqueta || texto || "Sin configurar", texto));
+            campo.value = texto;
+        }
+        const vincularPppoe = document.getElementById("vincularPppoeExistente");
+        const opcionVincularPppoe = document.getElementById("opcionVincularPppoe");
+        vincularPppoe.addEventListener("change", () => {
+            document.getElementById("estadoIps").textContent = vincularPppoe.checked
+                ? "Se tomará la IP fija directamente del Secret existente en MikroTik."
+                : "Seleccione una IP disponible para crear un Secret nuevo.";
+        });
+        const selectorIp = document.getElementById("remoteAddressPppoe");
+        const estadoIps = document.getElementById("estadoIps");
+        const consultarIp = document.createElement("button");
+        consultarIp.type = "button";
+        consultarIp.className = "btn btn-sm btn-outline-primary mt-2";
+        consultarIp.textContent = "Consultar IP disponibles";
+        estadoIps.parentElement.appendChild(consultarIp);
+        consultarIp.addEventListener("click", cargarIps);
+        const urlIps = '@Url.Action("IpsDisponibles", "Clientes")';
+        let versionIps = 0;
+        let ipOriginal = "", zonaOriginal = "";
+        function reiniciarIps(valor = "") {
+            versionIps++;
+            selectorIp.replaceChildren(new Option("Sin IP fija / perfil PPPoE", ""));
+            if (valor) seleccionar(selectorIp, valor, valor + " (actual)");
+            selectorIp.disabled = !clienteId.disabled && !admin;
+        }
+        async function cargarIps() {
+            if (!clienteId.disabled && (!admin || !formCliente.action.endsWith(urlCompleto))) return;
+            const zona = zonaSeleccionada.value;
+            if (!zona) return;
+            const version = ++versionIps;
+            const anterior = selectorIp.value;
+            selectorIp.replaceChildren(new Option("Sin IP fija / perfil PPPoE", ""));
+            const conservar = zona === zonaOriginal ? ipOriginal : "";
+            if (conservar) seleccionar(selectorIp, conservar, conservar + " (actual)");
+            selectorIp.disabled = true;
+            estadoIps.textContent = "Consultando MikroTik...";
+            try {
+                const respuesta = await fetch(urlIps + "?mikroTikId=" + encodeURIComponent(zona), {cache:"no-store", credentials:"same-origin"});
+                const datos = await respuesta.json();
+                if (version !== versionIps) return;
+                if (!respuesta.ok) throw new Error(datos.mensaje || "No se pudieron consultar las IP.");
+                const vistos = new Set(["", conservar]);
+                for (const pool of datos.pools) {
+                    const grupo = document.createElement("optgroup");
+                    grupo.label = pool.nombre;
+                    for (const ip of pool.direcciones) {
+                        if (vistos.has(ip)) continue;
+                        vistos.add(ip);
+                        grupo.appendChild(new Option(ip, ip));
+                    }
+                    if (grupo.children.length) selectorIp.appendChild(grupo);
+                }
+                if (vistos.has(anterior)) selectorIp.value = anterior;
+                estadoIps.textContent = (vistos.size - (conservar ? 2 : 1)) + " IP detectadas. No se reservan en el router." + (datos.pools.some(p => p.limitado) ? " Lista limitada." : "");
+            } catch(error) {
+                if (version === versionIps) estadoIps.textContent = error.message;
+            } finally {
+                if (version === versionIps) selectorIp.disabled = !clienteId.disabled && !admin;
+            }
+        }
+        zonaConexion.addEventListener("change", () => {
+            zonaSeleccionada.value = zonaConexion.value;
+            zonaSeleccionadaTexto.textContent = zonaConexion.selectedOptions[0]?.textContent || "";
+            reiniciarIps(zonaConexion.value === zonaOriginal ? ipOriginal : "");
+            cargarIps();
+        });
+        function modoCrear() {
+            [1, 2].forEach(i => { tarjetasFormulario[i].classList.remove("d-none"); tarjetasFormulario[i].querySelectorAll("input,select,button").forEach(c => c.disabled = false); });
+            document.getElementById("tipoDocumento").required = true;
+            document.getElementById("numeroDocumento").required = true;
+            mensajeFormulario.classList.add("d-none");
+            document.querySelectorAll(".oculto-edicion").forEach(c => { c.classList.remove("oculto-edicion"); if (!c.querySelector("#diaCorte,#facturasVencidas,#corteAutomatico,#avisoCorte,#correoCorte")) c.classList.remove("d-none"); });
+            configurarSeccionesNoGuardadas(false);
+            formCliente.reset();
+            opcionVincularPppoe.classList.remove("d-none");
+            ipOriginal = ""; zonaOriginal = "";
+            reiniciarIps();
+            estadoIps.textContent = "Seleccione un servidor.";
+            guardar.disabled = false;
+            limpiar.disabled = false;
+            document.getElementById("passwordPppoe").placeholder = "Contraseña de conexión";
+            formCliente.action = urlCrear;
+            document.getElementById("planInternet").disabled = false;
+            clienteId.value = "";
+            clienteId.disabled = true;
+            document.getElementById("btnMostrarPasswordPppoe").disabled = false;
+            document.getElementById("passwordPppoe").type = "password";
+            tituloFormulario.textContent = "Registro de nuevo cliente";
+            textoBotonGuardar.textContent = "Guardar cliente";
+            avisoGuardadoCliente.textContent = "Al crear un cliente, se guardarán sus datos personales, la conexión PPPoE y la facturación en NetixDB. La contraseña se almacenará protegida.";
+        }
+
+        async function modoEditar(boton) {
+            modoCrear();
+            formCliente.action = admin ? urlCompleto : urlEditar;
+            guardar.disabled = true;
+            limpiar.disabled = true;
+            clienteId.disabled = false;
+            clienteId.value = boton.dataset.id;
+            document.getElementById("tipoDocumento").required = !!boton.dataset.tipodocumento;
+            document.getElementById("numeroDocumento").required = !!boton.dataset.numerodocumento;
+            const campos = {
+                nombres: "nombres", apellidos: "apellidos",
+                tipodocumento: "tipoDocumento",
+                numerodocumento: "numeroDocumento",
+                telefono: "telefono", correo: "correo",
+                direccion: "direccion", barrio: "barrioLocalidadDepartamento",
+                provincia: "provincia", ciudad: "ciudadMunicipio",
+                codigopostal: "codigoPostal", formacontratacion: "formaContratacion"
+            };
+            Object.entries(campos).forEach(([dato, idCampo]) => {
+                seleccionar(document.getElementById(idCampo), boton.dataset[dato] || "");
+            });
+            configurarSeccionesNoGuardadas(true);
+            opcionVincularPppoe.classList.add("d-none");
+            vincularPppoe.checked = false;
+            document.getElementById("btnMostrarPasswordPppoe").disabled = !admin;
+            tituloFormulario.textContent = "Editar cliente #" + boton.dataset.id;
+            textoBotonGuardar.textContent = "Guardar cambios";
+            avisoGuardadoCliente.textContent = "En esta pantalla, la edición actualiza únicamente los datos personales. La conexión PPPoE y la facturación existentes no se modifican.";
+            zonaSeleccionadaTexto.textContent = "Consultando conexión guardada...";
+            const usuarioConexion = document.getElementById("secretPppoe");
+            const passwordConexion = document.getElementById("passwordPppoe");
+            usuarioConexion.value = "";
+            passwordConexion.value = "";
+            passwordConexion.type = "password";
+            passwordConexion.placeholder = "Contraseña guardada y protegida (sin cambios)";
+            mensajeFormulario.classList.add("d-none");
+            try {
+                await Promise.all([cargaZonas, cargaPlanes]);
+                const respuesta = await fetch(urlDatosConexion + "?id=" + encodeURIComponent(boton.dataset.id), {
+                    cache: "no-store",
+                    credentials: "same-origin"
+                });
+                if (!respuesta.ok) throw new Error("No se pudo consultar la conexión registrada.");
+                const conexion = await respuesta.json();
+                // Si se cambió de pantalla durante la consulta, no mostrar datos antiguos.
+                if (clienteId.disabled || clienteId.value !== boton.dataset.id) return;
+                usuarioConexion.value = conexion.secretPppoe || "";
+                const zona = zonaCliente.querySelector('option[value="' + String(conexion.mikroTikId) + '"]');
+                zonaSeleccionadaTexto.textContent = zona ? zona.textContent : "MikroTik #" + conexion.mikroTikId;
+                zonaConexion.replaceChildren(...Array.from(zonaCliente.options, o => o.cloneNode(true)));
+                seleccionar(zonaConexion, conexion.mikroTikId, zonaSeleccionadaTexto.textContent);
+                zonaSeleccionada.value = conexion.mikroTikId;
+                seleccionar(document.getElementById("planInternet"), conexion.planInternetId, "Plan #" + conexion.planInternetId);
+                ipOriginal = conexion.remoteAddressPppoe || "";
+                zonaOriginal = String(conexion.mikroTikId);
+                reiniciarIps(ipOriginal);
+                estadoIps.textContent = "IP registrada en NetixDB. Consulte nuevas IP solo si necesita cambiarla.";
+                document.getElementById("routerCliente").value = conexion.routerCliente || "";
+                tarjetasFormulario[2].querySelectorAll("input, select").forEach(c => {
+                    const f = conexion.facturacion;
+                    const k = Object.keys(f).find(k => k.toLowerCase() === c.name.toLowerCase());
+                    if (!k) { c.closest(".col-md-6")?.classList.add("oculto-edicion", "d-none"); return; }
+                    let valor = f[k];
+                    if (c.type === "time" && valor) valor = valor.slice(0, 8);
+                    seleccionar(c, valor);
+                });
+                configurarSeccionesNoGuardadas(true);
+                selectorIp.disabled = !admin;
+                document.getElementById("planInternet").disabled = !admin;
+                guardar.disabled = false;
+                avisoGuardadoCliente.textContent = admin ? "Los cambios se guardan en NetixDB. Deje la contraseña vacía para conservarla. No se modifica el MikroTik." : "Solo se guardan los datos personales.";
+            } catch (error) {
+                if (clienteId.disabled || clienteId.value !== boton.dataset.id) return;
+                zonaSeleccionadaTexto.textContent = "Conexión no disponible";
+                formCliente.action = urlEditar;
+                [1, 2].forEach(i => { tarjetasFormulario[i].classList.add("d-none"); tarjetasFormulario[i].querySelectorAll("input,select,button").forEach(c => c.disabled = true); });
+                guardar.disabled = false;
+                avisoGuardadoCliente.textContent = "Solo se guardarán los datos personales. La conexión y facturación no se modificarán.";
+                mensajeFormulario.textContent = error.message;
+                mensajeFormulario.classList.remove("d-none");
+            }
+            contenedorFormulario.classList.remove("d-none");
+            document.getElementById("seccionBuscarClientes").classList.add("d-none");
+            document.getElementById("seccionListadoClientes").classList.add("d-none");
+            contenedorFormulario.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        document.querySelectorAll(".btn-editar-cliente").forEach(boton => {
+            boton.addEventListener("click", () => modoEditar(boton));
+        });
+
+
+        @*Habilitar Agregar cliente al seleccionar una zona.*@
+        zonaCliente.addEventListener("change", function () {
+
+            const seleccion = zonaCliente.options[zonaCliente.selectedIndex];
+
+            btnAgregar.disabled = !zonaCliente.value;
+
+            if (!clienteId.disabled) return;
+            if (zonaCliente.value) {
+                mensajeZona.classList.add("d-none");
+                if (!contenedorFormulario.classList.contains("d-none")) {
+                    zonaSeleccionada.value = zonaCliente.value;
+                    zonaSeleccionadaTexto.textContent = seleccion.text;
+                    zonaConexion.replaceChildren(new Option(seleccion.text, zonaCliente.value));
+                    reiniciarIps();
+                    cargarIps();
+                }
+            } else {
+                reiniciarIps();
+                zonaSeleccionada.value = "";
+                document.getElementById("seccionBuscarClientes").classList.remove("d-none");
+                document.getElementById("seccionListadoClientes").classList.remove("d-none");
+                contenedorFormulario.classList.add("d-none");
+                panelListadoClientes.classList.remove("d-none");
+            }
+
+        });
+
+
+        @*Mostrar el formulario para la zona seleccionada.*@
+        btnAgregar.addEventListener("click", function () {
+            modoCrear();
+
+            if (!zonaCliente.value) {
+
+                mensajeZona.textContent =
+                    "Seleccione una zona o servidor antes de agregar un cliente.";
+
+                mensajeZona.classList.remove("d-none");
+
+                return;
+            }
+
+            const seleccion =
+                zonaCliente.options[zonaCliente.selectedIndex];
+
+            zonaSeleccionada.value = zonaCliente.value;
+            zonaSeleccionadaTexto.textContent = seleccion.text;
+            zonaConexion.replaceChildren(new Option(seleccion.text, zonaCliente.value));
+            cargarIps();
+
+            contenedorFormulario.classList.remove("d-none");
+                    document.getElementById("seccionBuscarClientes")
+            .classList.add("d-none");
+
+        document.getElementById("seccionListadoClientes")
+            .classList.add("d-none");
+
+            mensajeZona.classList.add("d-none");
+
+            contenedorFormulario.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        });
+
+
+        @* Cancelar el registro actual.*@
+        btnCancelar.addEventListener("click", function () {
+
+            modoCrear();
+
+            contenedorFormulario.classList.add("d-none");
+                    document.getElementById("seccionBuscarClientes")
+            .classList.remove("d-none");
+
+        document.getElementById("seccionListadoClientes")
+            .classList.remove("d-none");
+            panelListadoClientes.classList.remove("d-none");
+            mensajeFormulario.classList.add("d-none");
+
+        });
+        const buscarCliente = document.getElementById("buscarCliente");
+        function filtrarClientes() {
+            const termino = buscarCliente.value.trim().toLocaleLowerCase();
+            document.querySelectorAll("#tablaClientes tr").forEach(fila => {
+                fila.classList.toggle("d-none", !fila.textContent.toLocaleLowerCase().includes(termino));
+            });
+        }
+        document.getElementById("btnBuscarCliente").addEventListener("click", filtrarClientes);
+        buscarCliente.addEventListener("input", filtrarClientes);
+
+            // GENERADOR AUTOMÁTICO DE CREDENCIALES PPPoE
+
+            const campoUsuarioPppoe =
+                document.getElementById("secretPppoe");
+
+            const campoPasswordPppoe =
+                document.getElementById("passwordPppoe");
+
+            // Quitar acentos, espacios y caracteres especiales.
+            function normalizarTexto(texto) {
+                return texto
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+            }
+
+            // Generar números aleatorios de forma segura.
+            function numeroSeguro(maximo) {
+                const datos = new Uint32Array(1);
+                const limite = 4294967296;
+                const umbral = limite - (limite % maximo);
+                let numero;
+
+                do {
+                    crypto.getRandomValues(datos);
+                    numero = datos[0];
+                } while (numero >= umbral);
+
+                return numero % maximo;
+            }
+
+            // Generar una contraseña segura de 12 caracteres.
+            function generarPassword() {
+                const mayusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+                const minusculas = "abcdefghijkmnopqrstuvwxyz";
+                const numeros = "23456789";
+                const todos = mayusculas + minusculas + numeros;
+
+                const caracteres = [
+                    mayusculas[numeroSeguro(mayusculas.length)],
+                    minusculas[numeroSeguro(minusculas.length)],
+                    numeros[numeroSeguro(numeros.length)]
+                ];
+
+                while (caracteres.length < 12) {
+                    caracteres.push(
+                        todos[numeroSeguro(todos.length)]
+                    );
+                }
+
+                for (let i = caracteres.length - 1; i > 0; i--) {
+                    const j = numeroSeguro(i + 1);
+                    [caracteres[i], caracteres[j]] =
+                        [caracteres[j], caracteres[i]];
+                }
+
+                return caracteres.join("");
+            }
+
+            // Mostrar u ocultar la contraseña solamente en el formulario actual.
+            const btnMostrarPasswordPppoe = document.getElementById("btnMostrarPasswordPppoe");
+            btnMostrarPasswordPppoe.addEventListener("click", async function () {
+                if (!clienteId.disabled && admin && !campoPasswordPppoe.value) {
+                    const id = clienteId.value;
+                    const cuerpo = new URLSearchParams({id, __RequestVerificationToken: formCliente.querySelector('[name="__RequestVerificationToken"]').value});
+                    try {
+                        const r = await fetch('@Url.Action("PasswordGuardada", "Clientes")', {method:"POST", body:cuerpo, cache:"no-store", credentials:"same-origin"});
+                        const d = await r.json();
+                        if (!r.ok) throw new Error(d.mensaje || "No se pudo recuperar la contraseña.");
+                        if (clienteId.disabled || clienteId.value !== id || campoPasswordPppoe.value) return;
+                        campoPasswordPppoe.value = d.password;
+                    } catch (e) { mensajeFormulario.textContent = e.message; mensajeFormulario.classList.remove("d-none"); return; }
+                }
+                if (!clienteId.disabled && !admin) return;
+                const visible = campoPasswordPppoe.type === "password";
+                campoPasswordPppoe.type = visible ? "text" : "password";
+                btnMostrarPasswordPppoe.setAttribute("aria-pressed", String(visible));
+                btnMostrarPasswordPppoe.setAttribute("aria-label", visible
+                    ? "Ocultar contraseña PPPoE" : "Mostrar contraseña PPPoE");
+                btnMostrarPasswordPppoe.title = visible
+                    ? "Ocultar contraseña PPPoE" : "Mostrar contraseña PPPoE";
+                document.getElementById("iconoMostrarPasswordPppoe").classList.toggle("d-none", visible);
+                document.getElementById("iconoOcultarPasswordPppoe").classList.toggle("d-none", !visible);
+            });
+
+            // Generar credenciales al completar nombres y apellidos.
+            // Nunca reemplazar valores escritos o modificados por el usuario.
+            const campoNombres = document.getElementById("nombres");
+            const campoApellidos = document.getElementById("apellidos");
+
+            function generarCredencialesSiFaltan() {
+                // La edición existente solo modifica datos personales.
+                if (!clienteId.disabled) return;
+
+                const nombres = campoNombres.value.trim();
+                const apellidos = campoApellidos.value.trim();
+                if (!nombres || !apellidos) return;
+
+                if (!campoUsuarioPppoe.value.trim()) {
+                    const primerNombre = normalizarTexto(nombres.split(/\s+/)[0]);
+                    const inicialApellido = normalizarTexto(apellidos).charAt(0);
+                    if (primerNombre && inicialApellido) {
+                        const sufijo = String(numeroSeguro(1000000)).padStart(6, "0");
+                        campoUsuarioPppoe.value =
+                            (primerNombre + inicialApellido).slice(0, 20) + sufijo;
+                    }
+                }
+
+                if (!campoPasswordPppoe.value) {
+                    campoPasswordPppoe.value = generarPassword();
+                }
+            }
+
+            // Se ejecuta cuando se completan los datos personales.
+            [campoNombres, campoApellidos].forEach(campo => {
+                campo.addEventListener("input", generarCredencialesSiFaltan);
+                campo.addEventListener("change", generarCredencialesSiFaltan);
+            });
+
+            // Si se borró alguna credencial, puede regenerarse al entrar al campo.
+            campoUsuarioPppoe.addEventListener("focus", generarCredencialesSiFaltan);
+            campoPasswordPppoe.addEventListener("focus", generarCredencialesSiFaltan);
+
+            // Después de limpiar el formulario, esperar a los nuevos nombres.
+            formCliente.addEventListener("reset", function () {
+                // No se generan credenciales hasta que haya nombre y apellido.
+                 const version = ++versionIps;
+                 setTimeout(() => {
+                     if (version !== versionIps || !clienteId.disabled || contenedorFormulario.classList.contains("d-none")) return;
+                     zonaSeleccionada.value = zonaCliente.value;
+                     reiniciarIps();
+                     cargarIps();
+                 }, 0);
+            });
+
+
+    // VALIDACIONES DE IDENTIFICACIÓN Y CONTACTO.
+    (() => {
+        const campo = id => document.getElementById(id);
+        const tipo = campo('tipoDocumento'), doc = campo('numeroDocumento');
+        const tel = campo('telefono'), postal = campo('codigoPostal');
+        const digitos = (s, n) => s.replace(/[^0-9]/g, '').slice(0, n);
+        function mascara(s, grupos) {
+            let i = 0;
+            return grupos.map(n => { const parte = s.slice(i, i+n); i += n; return parte; }).filter(Boolean).join('-');
+        }
+        function configurarDocumento() {
+            const ced = tipo.value === 'Cedula', rnc = tipo.value === 'RNC';
+            doc.inputMode = ced || rnc ? 'numeric' : 'text';
+            doc.maxLength = ced ? 13 : rnc ? 9 : 20;
+            doc.pattern = ced ? '(?:[0-9]{11}|[0-9]{3}-[0-9]{7}-[0-9])' : rnc ? '[0-9]{9}' : '[A-Za-z0-9][A-Za-z0-9\\-]{0,19}';
+            doc.title = ced ? '11 dígitos: 000-0000000-0' : rnc ? '9 dígitos' : 'Letras, números y guiones';
+        }
+        tipo.addEventListener('change', () => { doc.value = ''; configurarDocumento(); });
+        doc.addEventListener('focus', configurarDocumento);
+        doc.addEventListener('input', () => {
+            configurarDocumento();
+            if (tipo.value === 'Cedula') doc.value = mascara(digitos(doc.value, 11), [3,7,1]);
+            else if (tipo.value === 'RNC') doc.value = digitos(doc.value, 9);
+            else doc.value = doc.value.replace(/[^A-Za-z0-9-]/g, '');
+        });
+        tel.addEventListener('input', () => { tel.value = mascara(digitos(tel.value, 10), [3,3,4]); });
+        postal.addEventListener('input', () => { postal.value = digitos(postal.value, 5); });
+        ['nombres','apellidos'].forEach(id => {
+            const e = campo(id);
+            e.addEventListener('input', () => { e.value = e.value.replace(/[^\p{L}\p{M} '\-’]/gu, ''); });
+        });
+        const form = campo('formCliente');
+        // Revisar también valores cargados al editar, sin alterarlos silenciosamente.
+        form.addEventListener('submit', e => {
+            configurarDocumento();
+            const correo = campo('correo');
+            const arroba = String.fromCharCode(64);
+            const partes = correo.value.split(arroba);
+            if (correo.value && (partes.length !== 2 || !/^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/.test(partes[1]))) {
+                e.preventDefault(); alert('Ingrese un correo electrónico con dominio válido.'); correo.focus(); return;
+            }
+            if (!!tipo.value !== !!doc.value) { e.preventDefault(); alert('Complete el tipo y número de identificación.'); doc.focus(); return; }
+            if (!form.reportValidity()) e.preventDefault();
+        });
+        // Actualizar patrón antes de la validación nativa al cambiar de modo.
+        form.addEventListener('reset', () => setTimeout(configurarDocumento, 0));
+        document.addEventListener('click', () => setTimeout(configurarDocumento, 0));
+        configurarDocumento();
+    })();
+    });
+</script>

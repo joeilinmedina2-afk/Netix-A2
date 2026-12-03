@@ -1,0 +1,257 @@
+﻿@{
+    bool autenticado = User.Identity?.IsAuthenticated == true;
+    bool esAdministrador = User.IsInRole("Administrador");
+    bool esSecretaria = User.IsInRole("Secretaria");
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Netix</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Netix.styles.css" asp-append-version="true" />
+</head>
+
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+            <div class="container-fluid">
+
+                <a class="navbar-brand fw-bold"
+                   asp-controller="Inicio"
+                   asp-action="Index">
+                    Netix
+                </a>
+
+                <button class="navbar-toggler" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#menuNetix"
+                        aria-controls="menuNetix"
+                        aria-expanded="false"
+                        aria-label="Abrir menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="menuNetix">
+
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                        @if (autenticado && (esAdministrador || esSecretaria))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Inicio"
+                                   asp-action="Index">
+                                    Inicio
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Clientes"
+                                   asp-action="Index">
+                                    Clientes
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Contratos"
+                                   asp-action="Index">
+                                    Contratos
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Planes"
+                                   asp-action="Index">
+                                    Planes
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Servicios"
+                                   asp-action="Index">
+                                    Servicios
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Facturas"
+                                   asp-action="Index">
+                                    Facturas
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Pagos"
+                                   asp-action="Index">
+                                    Pagos
+                                </a>
+                            </li>
+
+                            @if (esAdministrador)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Suspensiones"
+                                       asp-action="Index">
+                                        Suspensiones
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Soporte"
+                                   asp-action="Index">
+                                    Soporte
+                                </a>
+                            </li>
+
+                            @if (esAdministrador)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle"
+                                       href="#"
+                                       id="menuSistemas"
+                                       role="button"
+                                       data-bs-toggle="dropdown"
+                                       aria-expanded="false">
+                                        Sistemas
+                                    </a>
+
+                                    <ul class="dropdown-menu"
+                                        aria-labelledby="menuSistemas">
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Sistemas"
+                                               asp-action="Index">
+                                                Router
+                                            </a>
+                                        </li>
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Empresa"
+                                               asp-action="Index">
+                                                Datos de la empresa
+                                            </a>
+                                        </li>
+                                        <li><a class="dropdown-item" asp-controller="Notificaciones" asp-action="Index">Notificaciones</a></li>
+
+                                    </ul>
+                                </li>
+
+                                @if (User.Identity?.Name == "Admin")
+                                {
+                                    <li class="nav-item dropdown">
+                                        <a class="nav-link dropdown-toggle"
+                                           href="#"
+                                           id="menuUsuarios"
+                                           role="button"
+                                           data-bs-toggle="dropdown"
+                                           aria-expanded="false">
+                                            Usuarios
+                                        </a>
+
+                                        <ul class="dropdown-menu"
+                                            aria-labelledby="menuUsuarios">
+
+                                            <li>
+                                                <a class="dropdown-item"
+                                                   asp-controller="Cuenta"
+                                                   asp-action="Usuarios">
+                                                    Gestionar usuarios
+                                                </a>
+                                            </li>
+
+                                        </ul>
+                                    </li>
+                                }
+                            }
+                        }
+
+                    </ul>
+
+                    @if (autenticado)
+                    {
+                        <div class="d-flex align-items-center gap-3">
+
+                            <div class="text-white">
+                                <div>
+                                    Usuario:
+                                    <strong>@User.Identity?.Name</strong>
+                                </div>
+
+                                <small>
+                                    @if (esAdministrador)
+                                    {
+                                        <span>Administrador</span>
+                                    }
+                                    else if (esSecretaria)
+                                    {
+                                        <span>Secretaría</span>
+                                    }
+                                </small>
+                            </div>
+
+                            <form asp-controller="Cuenta"
+                                  asp-action="Salir"
+                                  method="post"
+                                  class="m-0">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="btn btn-outline-light btn-sm">
+                                    Cerrar sesión
+                                </button>
+
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-light btn-sm"
+                           asp-controller="Cuenta"
+                           asp-action="Ingresar">
+                            Iniciar sesión
+                        </a>
+                    }
+
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="container py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="border-top text-muted py-3 mt-4">
+        <div class="container text-center">
+            <small>
+                &copy; @DateTime.Now.Year - Netix
+                | Sistema de gestión de clientes y cobros de internet
+            </small>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,22 @@
+﻿@model List<Netix.Services.MikroTikApiService.PoolDisponible>
+@{
+	ViewData["Title"] = "Consultar IP";
+}
+<h1>IP disponibles — @ViewBag.Nombre</h1>
+<p class="alert alert-info">Consulta de solo lectura. Las direcciones son candidatas y no están reservadas.</p>
+<a asp-action="Index" class="btn btn-outline-primary mb-3">Volver</a>
+@if (Model.Count == 0)
+{
+	<p>No se encontraron pools PPPoE elegibles.</p>
+}
+@foreach (var pool in Model)
+{
+	<div class="card card-body mb-3"><h5>@pool.Nombre — @pool.Direcciones.Count IP</h5>@if(pool.Limitado){
+	<p>Resultado limitado.</p>
+}
+<div style="max-height:240px;overflow:auto">@foreach(var ip in pool.Direcciones){
+<div>@ip</div>
+}
+</div></div>
+}
+

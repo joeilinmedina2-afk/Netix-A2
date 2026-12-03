@@ -1,0 +1,735 @@
+﻿@model List<Netix.Models.Factura>
+@using Netix.Services
+@{
+
+    @* GESTIÓN DE FACTURAS *@
+
+
+    ViewData["Title"] = "Facturas";
+
+    var hoy = FechaNetix.Hoy;
+    var contratos = (List<Netix.Models.Contrato>)ViewBag.Contratos;
+    var facturas = Model.Select(f => new
+    {
+        f.Id,
+        Periodo = f.Periodo.ToString("yyyy-MM"),
+        Plan = f.PlanNombre,
+        Documento = f.ClienteDocumento,
+        Numero = f.NumeroFactura,
+        Cliente = f.ClienteNombres + " " + f.ClienteApellidos,
+        Servicio = f.CodigoServicio,
+        Zona = f.ZonaServidor,
+        Emision = f.FechaEmision.ToString("yyyy-MM-dd"),
+        Vencimiento = f.FechaVencimiento.ToString("yyyy-MM-dd"),
+        FechaPago = f.FechaPago?.ToString("yyyy-MM-dd") ?? "",
+        f.Total,
+        Saldo = f.SaldoPendiente,
+        Estado = f.Anulada ? "Anulada" : f.SaldoPendiente == 0 ? "Pagada" : f.FechaVencimiento < hoy ? "Vencida" : f.SaldoPendiente < f.Total ? "Pago parcial" : "Pendiente"
+    }).ToList();
+}
+
+<div class="container-fluid">
+
+
+    @* ENCABEZADO PRINCIPAL *@
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">
+                Gestión de facturas
+            </h1>
+
+            <p class="text-muted mb-0">
+                Administración y control de facturación
+                de servicios de internet de Netix.
+            </p>
+        </div>
+
+    </div>
+
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success">@TempData["Exito"]</div>
+    }
+    @* RESUMEN FINANCIERO *@
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">
+                        Total facturado
+                    </div>
+                    <h3 class="fw-bold text-primary"
+                        id="totalFacturado">
+                        RD$ 0.00
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">
+                        Total cobrado
+                    </div>
+                    <h3 class="fw-bold text-success"
+                        id="totalCobrado">
+                        RD$ 0.00
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">
+                        Saldo pendiente
+                    </div>
+                    <h3 class="fw-bold text-warning"
+                        id="totalPendiente">
+                        RD$ 0.00
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">Saldo vencido</div><h3 id="totalVencido" class="fw-bold text-danger">RD$ 0.00</h3></div></div></div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalIndividual">+ Generar factura</button>
+        @if (User.IsInRole("Administrador"))
+        {
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalMasivo">Generación masiva</button>
+            <a asp-controller="Cargos" asp-action="Index" class="btn btn-outline-primary">Cargos y descuentos</a>
+        }
+    </div>
+    <div class="modal fade" id="modalIndividual" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Generar factura</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>    <form asp-action="Generar" method="post" class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label">Generar mensualidad</label>
+                    <select name="contratoId" class="form-select mb-2" required>
+                        <option value="">Seleccione un contrato activo</option>
+                        @foreach (var c in contratos)
+                        {
+                            <option value="@c.Id">@c.NumeroContrato — @c.ClienteNombres @c.ClienteApellidos — RD$ @c.Mensualidad.ToString("N2")</option>
+                        }
+                    </select>
+                    <label class="form-label">Período</label>
+                    <select name="periodo" class="form-select mb-2" required>
+                        <option value="@hoy.ToString("yyyy-MM")">@hoy.ToString("MM/yyyy") — Mes actual</option>
+                        <option value="@hoy.AddMonths(1).ToString("yyyy-MM")">@hoy.AddMonths(1).ToString("MM/yyyy") — Mes siguiente</option>
+                    </select>
+                    <button class="btn btn-primary" type="submit">Generar factura interna</button>
+                    <small class="text-muted">Incluye cargos y descuentos pendientes. Sin envío automático.</small>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    @if (User.IsInRole("Administrador"))
+    {
+        <div class="modal fade" id="modalMasivo" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header"><h5 class="modal-title">Generación masiva</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>        <form asp-action="GenerarMasivo" method="post" id="formMasivo" class="modal-body">
+                        @Html.AntiForgeryToken()
+
+                        <label class="form-label">Período</label>
+                        <select name="periodo" class="form-select mb-2" required>
+                            <option value="@hoy.ToString("yyyy-MM")">@hoy.ToString("MM/yyyy") — Mes actual</option>
+                            <option value="@hoy.AddMonths(1).ToString("yyyy-MM")">@hoy.AddMonths(1).ToString("MM/yyyy") — Mes siguiente</option>
+                        </select>
+                        <label class="form-label">Zona o servidor</label>
+                        <select name="zona" class="form-select mb-2">
+                            <option value="">Todas</option>
+                            @foreach (var z in (List<string>)ViewBag.Zonas)
+                            {
+                                <option value="@z">@z</option>
+                            }
+                            <option value="Sin asignar">Sin asignar</option>
+                        </select>
+                        <button type="button" id="previsualizar" class="btn btn-outline-primary mb-3">Calcular vista previa</button>
+                        <div id="resumenMasivo" class="border rounded p-3 mb-3" style="white-space: pre-line" aria-live="polite">Calcule la vista previa antes de confirmar.</div>
+                        <div id="datosMasivo"></div>
+                        <p class="text-muted small">Emisión manual en lote, independiente de la programación automática. Incluye cargos y descuentos pendientes; no realiza envíos.</p>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="confirmarMasivo" name="confirmar" value="true" required />
+                            <label class="form-check-label" for="confirmarMasivo">Confirmo la generación de mensualidades del período seleccionado.</label>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary" id="emitirMasivo" disabled>Generar mensualidades</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+    @* FILTROS DE FACTURAS *@
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0">Lista de facturas</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-3">
+                    <label for="fechaDesde"
+                           class="form-label">
+                        Desde
+                    </label>
+                    <input type="date"
+                           id="fechaDesde"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="fechaHasta"
+                           class="form-label">
+                        Hasta
+                    </label>
+                    <input type="date"
+                           id="fechaHasta"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="estadoFactura"
+                           class="form-label">
+                        Estado
+                    </label>
+                    <select id="estadoFactura"
+                            class="form-select">
+                        <option value="">Todos</option>
+                        <option value="Pagada">Pagada</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Pago parcial">Pago parcial</option>
+                        <option value="Vencida">Vencida</option>
+                        <option value="Anulada">Anulada</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="zonaFactura"
+                           class="form-label">
+                        Zona o servidor
+                    </label>
+                    <select id="zonaFactura"
+                            class="form-select">
+                        <option value="">Todos</option>
+                        @foreach (var z in facturas.Select(f => f.Zona).Where(z => !string.IsNullOrWhiteSpace(z)).Distinct().OrderBy(z => z))
+                        {
+                            <option value="@z">@z</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3"><label class="form-label" for="periodoFiltro">Período</label><select id="periodoFiltro" class="form-select"><option value="">Todos</option>@foreach(var x in facturas.Select(f => f.Periodo).Distinct().OrderByDescending(x => x)){
+                <option value="@x">@x</option>
+                                }
+</select></div>
+                <div class="col-md-3"><label class="form-label" for="planFiltro">Plan</label><select id="planFiltro" class="form-select"><option value="">Todos</option>@foreach(var x in facturas.Select(f => f.Plan).Distinct().OrderBy(x => x)){
+                <option value="@x">@x</option>
+                                }
+</select></div>
+                <div class="col-md-6">
+                    <label for="buscarFactura"
+                           class="form-label">
+                        Buscar factura
+                    </label>
+                    <input type="text"
+                           id="buscarFactura"
+                           class="form-control"
+                           placeholder="Factura, cliente, documento o servicio" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="mostrarRegistros"
+                           class="form-label">
+                        Mostrar registros
+                    </label>
+                    <select id="mostrarRegistros"
+                            class="form-select">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button"
+                            id="limpiarFiltros"
+                            class="btn btn-outline-primary w-100">
+                        Limpiar filtros
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    @* ACCIONES EN LOTE *@
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-5">
+                    <label for="accionLote"
+                           class="form-label">
+                        Acciones en lote
+                    </label>
+                    <select id="accionLote"
+                            class="form-select">
+                        <option value="">
+                            Seleccione una acción
+                        </option>
+                        <option value="exportar">
+                            Exportar seleccionadas a CSV
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button"
+                            id="ejecutarLote"
+                            class="btn btn-primary w-100">
+                        Ejecutar
+                    </button>
+                </div>
+
+                <div class="col-md-4">
+                    <span id="contadorSeleccionados"
+                          class="text-muted">
+                        0 seleccionadas
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    @* TABLA PRINCIPAL *@
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered
+                              table-hover align-middle"
+                       id="tablaFacturas">
+
+                    <thead class="table-primary">
+
+                        <tr>
+                            <th>
+                                <input type="checkbox"
+                                       id="seleccionarTodas"
+                                       class="form-check-input" />
+                            </th>
+                            <th>N.º factura</th>
+                            <th>Cliente</th>
+                            <th>ID servicio</th>
+                            <th>Fecha emisión</th>
+                            <th>Vencimiento</th>
+                            <th>Fecha pago</th>
+                            <th>Estado</th>
+                            <th>Zona / Servidor</th>
+                            <th>Total</th>
+                            <th>Saldo</th>
+                            <th>Acciones</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var factura in facturas)
+                        {
+                            <tr data-periodo="@factura.Periodo" data-plan="@factura.Plan" data-documento="@factura.Documento" data-numero="@factura.Numero"
+                                data-cliente="@factura.Cliente"
+                                data-servicio="@factura.Servicio"
+                                data-emision="@factura.Emision"
+                                data-estado="@factura.Estado"
+                                data-zona="@factura.Zona"
+                                data-total="@factura.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-saldo="@factura.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+
+                                <td>
+                                    <input type="checkbox"
+                                           class="form-check-input seleccionarFactura" />
+                                </td>
+
+                                <td class="fw-semibold">
+                                    @factura.Numero
+                                </td>
+
+                                <td>@factura.Cliente</td>
+                                <td>@factura.Servicio</td>
+                                <td>@factura.Emision</td>
+                                <td>@factura.Vencimiento</td>
+
+                                <td>
+                                    @(string.IsNullOrEmpty(factura.FechaPago)
+                                                                    ? "—" : factura.FechaPago)
+                            </td>
+
+                                <td>
+                                @if (factura.Estado == "Pagada")
+                                    {
+                                        <span class="badge bg-success">
+                                            Pagada
+                                        </span>
+                                    }
+                                    else if (factura.Estado == "Anulada")
+                                    {
+                                        <span class="badge bg-secondary">Anulada</span>
+                                    }
+                                    else if (factura.Estado == "Vencida")
+                                    {
+                                        <span class="badge bg-danger">
+                                            Vencida
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            @factura.Estado
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>@factura.Zona</td>
+
+                                <td>
+                                    RD$ @factura.Total.ToString("N2")
+                                </td>
+
+                                <td>
+                                    RD$ @factura.Saldo.ToString("N2")
+                                </td>
+
+                                <td>
+                                    <a asp-action="Detalle" asp-route-id="@factura.Id" class="btn btn-sm btn-outline-primary">Ver</a>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div id="sinResultados"
+                 class="text-center text-muted py-4">
+                No hay facturas registradas.
+            </div>
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2 mt-3">
+
+                <small id="infoPaginacion"
+                       class="text-muted"></small>
+
+                <div class="btn-group">
+                    <button type="button"
+                            id="paginaAnterior"
+                            class="btn btn-outline-primary btn-sm">
+                        Anterior
+                    </button>
+
+                    <span id="paginaActual"
+                          class="btn btn-light btn-sm disabled">
+                        1
+                    </span>
+
+                    <button type="button"
+                            id="paginaSiguiente"
+                            class="btn btn-outline-primary btn-sm">
+                        Siguiente
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+@* JAVASCRIPT DEL MÓDULO *@
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const filas = Array.from(
+                document.querySelectorAll("#tablaFacturas tbody tr")
+            );
+
+            const buscar = document.getElementById("buscarFactura");
+            const estado = document.getElementById("estadoFactura");
+            const zona = document.getElementById("zonaFactura");
+            const desde = document.getElementById("fechaDesde");
+            const hasta = document.getElementById("fechaHasta");
+            const limite = document.getElementById("mostrarRegistros");
+
+            const formatoRD = new Intl.NumberFormat("es-DO", {
+                style: "currency",
+                currency: "DOP"
+            });
+
+            const periodoFiltro = document.getElementById("periodoFiltro");
+            const planFiltro = document.getElementById("planFiltro");
+            const form = document.getElementById("formMasivo");
+            if (form) {
+                const resumen = document.getElementById("resumenMasivo"), datos = document.getElementById("datosMasivo"), emitir = document.getElementById("emitirMasivo"), calcular = document.getElementById("previsualizar");
+                let version = 0;
+                function invalidar() { version++; datos.replaceChildren(); emitir.disabled = true; form.confirmar.checked = false; resumen.textContent = "Calcule la vista previa antes de confirmar."; }
+                form.periodo.addEventListener("change", invalidar); form.zona.addEventListener("change", invalidar);
+                calcular.addEventListener("click", async () => {
+                    invalidar(); const actual = version; calcular.disabled = true;
+                    try {
+                        const r = await fetch('@Url.Action("VistaPrevia", "Facturas")', {method:"POST", body:new FormData(form)});
+                        if (!r.ok) throw new Error();
+                        const d = await r.json(); if (actual !== version) return;
+                        resumen.textContent = [`Evaluados: ${d.evaluados}`, `Existentes: ${d.repetidos}`, `No elegibles: ${d.omitidos}`, `Elegibles: ${d.elegibles}`, `Mensualidades: ${formatoRD.format(d.mensualidades)}`, `Instalaciones: ${formatoRD.format(d.instalaciones)}`, `Cargos: ${formatoRD.format(d.cargos)}`, `Descuentos: ${formatoRD.format(d.descuentos)}`, `Total estimado: ${formatoRD.format(d.total)}`].join("\n");
+                        for (const f of d.filas) for (const [name,value] of [["ids",f.id],["importes",f.total]]) { const input=document.createElement("input"); input.type="hidden"; input.name=name; input.value=value; datos.append(input); }
+                        emitir.disabled = !d.elegibles;
+                    } catch { if (actual === version) resumen.textContent = "No se pudo calcular la vista previa. Reintente."; } finally { calcular.disabled = false; }
+                });
+                form.addEventListener("submit", e => { if (emitir.disabled || !form.confirmar.checked) e.preventDefault(); else emitir.disabled = true; });
+            }
+            let pagina = 1;
+
+
+             @* FILTROS, PAGINACIÓN Y TOTALES *@
+
+            function actualizarTabla() {
+
+                const texto = buscar.value.toLowerCase().trim();
+                const estadoElegido = estado.value;
+                const zonaElegida = zona.value;
+                const fechaInicio = desde.value;
+                const fechaFin = hasta.value;
+                const porPagina = Number(limite.value);
+
+                const filtradas = filas.filter(fila => {
+
+                    const contenido = (
+                        fila.dataset.numero + " " +
+                        fila.dataset.cliente + " " +
+                        fila.dataset.servicio + " " + fila.dataset.documento
+                    ).toLowerCase();
+
+                    const fecha = fila.dataset.emision;
+
+                    return contenido.includes(texto) &&
+                        (!periodoFiltro.value || fila.dataset.periodo === periodoFiltro.value) &&
+                        (!planFiltro.value || fila.dataset.plan === planFiltro.value) &&
+                        (!estadoElegido ||
+                            fila.dataset.estado === estadoElegido) &&
+                        (!zonaElegida ||
+                            fila.dataset.zona === zonaElegida) &&
+                        (!fechaInicio || fecha >= fechaInicio) &&
+                        (!fechaFin || fecha <= fechaFin);
+                });
+
+                const paginas = Math.max(
+                    1, Math.ceil(filtradas.length / porPagina)
+                );
+
+                pagina = Math.min(pagina, paginas);
+
+                filas.forEach(f => f.style.display = "none");
+
+                filtradas.slice(
+                    (pagina - 1) * porPagina,
+                    pagina * porPagina
+                ).forEach(f => f.style.display = "");
+
+                const total = filtradas.filter(f => f.dataset.estado !== "Anulada").reduce(
+                    (s, f) => s + Number(f.dataset.total), 0
+                );
+
+                const pendiente = filtradas.filter(f => f.dataset.estado !== "Anulada").reduce(
+                    (s, f) => s + Number(f.dataset.saldo), 0
+                );
+
+                document.getElementById("totalVencido").textContent = formatoRD.format(filtradas.filter(f => f.dataset.estado === "Vencida").reduce((s,f) => s + Number(f.dataset.saldo),0));
+                document.getElementById("totalFacturado")
+                    .textContent = formatoRD.format(total);
+
+                document.getElementById("totalCobrado")
+                    .textContent = formatoRD.format(total - pendiente);
+
+                document.getElementById("totalPendiente")
+                    .textContent = formatoRD.format(pendiente);
+
+                document.getElementById("paginaActual")
+                    .textContent = pagina + " / " + paginas;
+
+                document.getElementById("infoPaginacion")
+                    .textContent = "Mostrando " +
+                        filtradas.length + " factura(s) filtradas";
+
+                document.getElementById("sinResultados")
+                    .classList.toggle("d-none", filtradas.length > 0);
+
+                document.getElementById("paginaAnterior")
+                    .disabled = pagina <= 1;
+
+                document.getElementById("paginaSiguiente")
+                    .disabled = pagina >= paginas;
+            }
+
+            [buscar, estado, zona, desde, hasta, limite, periodoFiltro, planFiltro]
+                .forEach(control => {
+                    control.addEventListener("input", function () {
+                        pagina = 1;
+                        actualizarTabla();
+                    });
+                });
+
+            document.getElementById("paginaAnterior")
+                .addEventListener("click", function () {
+                    pagina--;
+                    actualizarTabla();
+                });
+
+            document.getElementById("paginaSiguiente")
+                .addEventListener("click", function () {
+                    pagina++;
+                    actualizarTabla();
+                });
+
+            document.getElementById("limpiarFiltros")
+                .addEventListener("click", function () {
+                    periodoFiltro.value = ""; planFiltro.value = "";
+                    buscar.value = "";
+                    estado.value = "";
+                    zona.value = "";
+                    desde.value = "";
+                    hasta.value = "";
+                    pagina = 1;
+                    actualizarTabla();
+                });
+
+
+             @* SELECCIÓN DE FACTURAS *@
+
+            function actualizarSeleccion() {
+                const cantidad = document.querySelectorAll(
+                    ".seleccionarFactura:checked"
+                ).length;
+
+                document.getElementById("contadorSeleccionados")
+                    .textContent = cantidad + " seleccionada(s)";
+            }
+
+            document.getElementById("seleccionarTodas")
+                .addEventListener("change", function () {
+                    filas.filter(f => f.style.display !== "none")
+                        .forEach(f => {
+                            f.querySelector(".seleccionarFactura")
+                                .checked = this.checked;
+                        });
+
+                    actualizarSeleccion();
+                });
+
+            document.querySelectorAll(".seleccionarFactura")
+                .forEach(check => {
+                    check.addEventListener(
+                        "change", actualizarSeleccion
+                    );
+                });
+
+
+            @* EXPORTACIÓN CSV DE SELECCIONADAS *@
+
+            document.getElementById("ejecutarLote")
+                .addEventListener("click", function () {
+
+                    const accion = document.getElementById(
+                        "accionLote"
+                    ).value;
+
+                    const seleccionadas = filas.filter(f =>
+                        f.querySelector(".seleccionarFactura").checked
+                    );
+
+                    if (accion !== "exportar" ||
+                        seleccionadas.length === 0) {
+
+                        alert("Seleccione facturas y la acción a ejecutar.");
+                        return;
+                    }
+
+                    const encabezado =
+                        ["Factura", "Cliente", "Servicio",
+                         "Estado", "Zona", "Total", "Saldo"];
+
+                    const datos = seleccionadas.map(f => [
+                        f.dataset.numero,
+                        f.dataset.cliente,
+                        f.dataset.servicio,
+                        f.dataset.estado,
+                        f.dataset.zona,
+                        f.dataset.total,
+                        f.dataset.saldo
+                    ]);
+
+                    const csv = [encabezado, ...datos]
+                        .map(fila => fila.map(valor =>
+                            '"' + String(valor).replace(/^[=+@@\-\t\r\n]/, m => "'" + m).replace(/"/g, '""') + '"'
+                        ).join(","))
+                        .join("\r\n");
+
+                    const archivo = new Blob(
+                        ["\uFEFF" + csv],
+                        { type: "text/csv;charset=utf-8;" }
+                    );
+
+                    const enlace = document.createElement("a");
+                    enlace.href = URL.createObjectURL(archivo);
+                    enlace.download = "Netix_Facturas.csv";
+                    enlace.click();
+
+                    URL.revokeObjectURL(enlace.href);
+                });
+
+            document.getElementById("seleccionarTodas").disabled = filas.length === 0;
+            document.getElementById("ejecutarLote").disabled = filas.length === 0;
+            actualizarTabla();
+        });
+    </script>
+
+}

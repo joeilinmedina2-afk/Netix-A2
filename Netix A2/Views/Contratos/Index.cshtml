@@ -1,0 +1,306 @@
+﻿@model List<Netix.Models.Contrato>
+@using Netix.Models
+@using Netix.Services
+@using System.Linq
+@{
+    ViewData["Title"] = "Contratos";
+    var empresa = ViewBag.Empresa as Empresa;
+    var clientes = (List<Cliente>)ViewBag.Clientes;
+}
+
+@* MODULO DE CONTRATOS *@
+
+<div class="container-fluid">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success">@TempData["Exito"]</div>
+    }
+    @if (empresa == null)
+    {
+        <div class="alert alert-warning">Puede consultar y completar el formulario. Para guardar un contrato, configure Datos de la empresa en Sistemas.</div>
+    }
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">Contratos</h1>
+        @if (User.IsInRole("Administrador"))
+        {
+            if (ViewBag.Historial == true)
+            {
+                <a asp-action="Index" class="btn btn-outline-primary">Generar contrato</a>
+            }
+            else
+            {
+
+                <a asp-action="Index" asp-route-historial="true" class="btn btn-outline-secondary btn-sm">Consultar contratos</a>
+            }
+        }
+    </div>
+    @if (ViewBag.Historial == true)
+    {
+        <div id="panelBusquedaContratos">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-8">
+                            <label for="buscarContrato" class="form-label">
+                                Buscar contrato
+                            </label>
+                            <input type="text"
+                                   id="buscarContrato"
+                                   class="form-control"
+                                   placeholder="Número de contrato o nombre del cliente">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="estadoContrato" class="form-label">
+                                Estado del contrato
+                            </label>
+                            <select id="estadoContrato" class="form-select">
+                                <option value="">Todos los estados</option>
+                                <option>Activo</option>
+                                <option>Pendiente</option>
+                                <option>Finalizado</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="panelListadoContratos">
+
+            @* LISTADO DE CONTRATOS *@
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Listado de contratos</h5>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>N.º de contrato</th>
+                                    <th>Cliente</th>
+                                    <th>Fecha del contrato</th>
+                                    <th>Fecha de inicio</th>
+                                    <th>Estado</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="listaContratos">
+                                @if (Model.Count == 0)
+                                {
+                                    <tr><td colspan="6" class="text-center py-5 text-muted">No hay contratos para mostrar.</td></tr>
+                                }
+                                @foreach (var c in Model)
+                                {
+                                    <tr data-estado="@c.EstadoRegistro">
+                                        <td>@c.NumeroContrato</td>
+                                        <td>@c.ClienteNombres @c.ClienteApellidos</td>
+                                        <td>@c.FechaContrato.ToString("dd/MM/yyyy")</td>
+                                        <td>@(c.FechaInicioVigencia?.ToString("dd/MM/yyyy"))</td>
+                                        <td>@c.EstadoRegistro</td>
+                                        <td class="text-center">
+                                            <a asp-action="Detalle" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm">Ver contrato</a>
+                                            @if (User.IsInRole("Administrador"))
+                                            {
+                                                <form asp-action="Eliminar" method="post" asp-antiforgery="true" class="d-inline" onsubmit="return confirm('¿Eliminar definitivamente este contrato? Los datos del cliente se conservarán.');">
+                                                    <input type="hidden" name="id" value="@c.Id" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                                                </form>
+                                            }
+                                            <div class="small text-muted">Vence: @(c.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "Indefinido")</div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white text-muted">
+                    Total de contratos: @Model.Count
+                </div>
+            </div>
+        </div>
+
+    }
+    else
+    {
+        <form id="formularioContrato" asp-action="Crear" method="post" asp-antiforgery="true">
+            <div class="card border-primary mb-4">
+
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Datos del cliente</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <div class="col-12">
+                            <label for="buscarClienteContrato" class="form-label">Buscar cliente por nombre o apellido</label>
+                            <input id="buscarClienteContrato" type="search" class="form-control" autocomplete="off" placeholder="Escriba el nombre o apellido" aria-controls="resultadosClientes" />
+                            <div id="resultadosClientes" class="list-group mt-2" style="max-height: 240px; overflow-y: auto;" hidden></div>
+                            <div id="estadoBusquedaCliente" class="small text-muted mt-1" role="status"></div>
+                            <select name="ClienteId" id="clienteContrato" hidden>
+                                <option value="" selected>Seleccione un cliente</option>
+                                @foreach (var c in clientes)
+                                {
+                                    <option value="@c.Id" data-error-identificacion="@IdentificacionContrato.Error(c.TipoDocumento, c.NumeroDocumento)" data-nombres="@c.Nombres" data-apellidos="@c.Apellidos" data-tipo="@c.TipoDocumento" data-documento="@c.NumeroDocumento" data-telefono="@c.Telefono" data-correo="@c.Correo" data-direccion="@c.Direccion">@c.Nombres @c.Apellidos</option>
+                                }
+                            </select>
+                        </div><div class="col-md-6">
+                            <label for="contratoNombres" class="form-label">
+                                Nombres
+                            </label>
+                            <input type="text"
+                                   id="contratoNombres"
+                                   class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="contratoApellidos" class="form-label">
+                                Apellidos
+                            </label>
+                            <input type="text"
+                                   id="contratoApellidos"
+                                   class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="contratoTipoDocumento" class="form-label">
+                                Tipo de identificación
+                            </label>
+                            <input id="contratoTipoDocumento" class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="contratoDocumento" class="form-label">
+                                Número de identificación
+                            </label>
+                            <input type="text"
+                                   id="contratoDocumento"
+                                   class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="contratoTelefono" class="form-label">
+                                Teléfono
+                            </label>
+                            <input type="tel"
+                                   id="contratoTelefono"
+                                   class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="contratoCorreo" class="form-label">
+                                Correo electrónico
+                            </label>
+                            <input type="text"
+                                   id="contratoCorreo"
+                                   class="form-control" readonly />
+                        </div>
+
+                        <div class="col-12">
+                            <label for="contratoDireccion" class="form-label">
+                                Dirección del cliente
+                            </label>
+                            <input type="text"
+                                   id="contratoDireccion"
+                                   class="form-control" readonly />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <div id="avisoIdentificacionContrato" class="alert alert-warning" role="alert" hidden></div>
+            <div class="text-end"><button type="submit" class="btn btn-primary" id="generarContrato" disabled data-empresa="@(empresa != null ? "si" : "no")">Generar contrato</button></div>
+        </form>
+    }
+</div>
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const $ = id => document.getElementById(id);
+            const selector = $('clienteContrato');
+            const boton = $('generarContrato');
+            function cargarCliente() {
+                if (!selector || !boton) return;
+                const datos = selector.value ? (selector.selectedOptions[0]?.dataset || {}) : {};
+                const campos = { Nombres:'nombres', Apellidos:'apellidos', TipoDocumento:'tipo', Documento:'documento', Telefono:'telefono', Correo:'correo', Direccion:'direccion' };
+                for (const [nombre, clave] of Object.entries(campos)) {
+                    const campo = $('contrato' + nombre);
+                    if (campo) campo.value = datos[clave] || '';
+                }
+                const error = datos.errorIdentificacion || '';
+                boton.disabled = !selector.value || boton.dataset.empresa !== 'si' || !!error;
+                const aviso = $('avisoIdentificacionContrato');
+                if (aviso) { aviso.textContent = error; aviso.hidden = !error; }
+            }
+            // 01. BUSQUEDA Y SELECCION DEL CLIENTE
+            const buscador = $('buscarClienteContrato');
+            const resultados = $('resultadosClientes');
+            const estadoBusqueda = $('estadoBusquedaCliente');
+            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            if (buscador && selector && resultados && estadoBusqueda) {
+                buscador.addEventListener('input', () => {
+                    selector.value = '';
+                    cargarCliente();
+                    resultados.replaceChildren();
+                    const texto = normalizar(buscador.value);
+                    resultados.hidden = true;
+                    estadoBusqueda.textContent = '';
+                    if (!texto) return;
+                    const palabras = texto.split(/\s+/);
+                    const coincidencias = Array.from(selector.options).filter(o => o.value && palabras.every(p => normalizar(o.textContent).includes(p)));
+                    estadoBusqueda.textContent = coincidencias.length ? 'Seleccione el cliente correspondiente.' : 'No se encontraron clientes.';
+                    for (const opcion of coincidencias.slice(0, 50)) {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = opcion.textContent.trim() + (opcion.dataset.documento ? ' — ' + opcion.dataset.documento : ' — Cliente #' + opcion.value);
+                        item.addEventListener('click', () => {
+                            selector.value = opcion.value;
+                            buscador.value = opcion.textContent.trim();
+                            resultados.hidden = true;
+                            estadoBusqueda.textContent = 'Cliente seleccionado.';
+                            cargarCliente();
+                            buscador.focus();
+                        });
+                        resultados.appendChild(item);
+                    }
+                    resultados.hidden = !coincidencias.length;
+                    if (coincidencias.length > 50) estadoBusqueda.textContent = 'Primeras 50 coincidencias. Escriba más letras para precisar.';
+                });
+                $('formularioContrato')?.addEventListener('submit', e => {
+                    if (boton.disabled || !selector.value || boton.dataset.empresa !== 'si') {
+                        e.preventDefault();
+                        estadoBusqueda.textContent = 'Seleccione un cliente y verifique los datos de la empresa.';
+                    }
+                });
+            }
+            selector?.addEventListener('change', cargarCliente);
+            selector?.addEventListener('input', cargarCliente);
+            window.addEventListener('pageshow', cargarCliente);
+            cargarCliente();
+            function filtrar() {
+                const texto = $('buscarContrato').value.trim().toLowerCase();
+                const estado = $('estadoContrato').value;
+                for (const fila of document.querySelectorAll('#listaContratos tr[data-estado]'))
+                    fila.hidden = !(fila.textContent.toLowerCase().includes(texto) && (!estado || fila.dataset.estado === estado));
+            }
+            $('buscarContrato')?.addEventListener('input', filtrar);
+            $('estadoContrato')?.addEventListener('change', filtrar);
+        });
+    </script>
+}

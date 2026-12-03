@@ -1,0 +1,288 @@
+﻿@model Netix.Models.PlanInternet
+
+@{
+    ViewData["Title"] = "Nuevo plan";
+}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Crear nuevo plan</h1>
+        <p class="text-muted">
+            Configura un plan de internet para Netix.
+        </p>
+    </div>
+
+    <form asp-controller="Planes"
+          asp-action="Crear"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All"
+             class="text-danger mb-3"></div>
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-header bg-white pt-3">
+                <ul class="nav nav-tabs card-header-tabs"
+                    id="pestanasPlan">
+
+                    <li class="nav-item">
+                        <button type="button"
+                                class="nav-link active"
+                                data-bs-toggle="tab"
+                                data-bs-target="#basica">
+                            Configuración Básica
+                        </button>
+                    </li>
+
+                    <li class="nav-item">
+                        <button type="button"
+                                class="nav-link"
+                                data-bs-toggle="tab"
+                                data-bs-target="#avanzada">
+                            Configuración Avanzada
+                        </button>
+                    </li>
+
+                </ul>
+            </div>
+
+            <div class="card-body">
+                <div class="tab-content">
+
+                    @* CONFIGURACIÓN BÁSICA *@
+
+                    <div class="tab-pane fade show active"
+                         id="basica">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label asp-for="Nombre"
+                                       class="form-label">
+                                    Nombre del plan
+                                </label>
+                                <input asp-for="Nombre"
+                                       class="form-control"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Precio"
+                                       class="form-label">
+                                    Precio mensual (RD$)
+                                </label>
+                                <input asp-for="Precio"
+                                       type="number"
+                                       min="0"
+                                       step="0.01"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Perfil"
+                                       class="form-label">
+                                    Profile
+                                </label>
+                                <input asp-for="Perfil"
+                                       class="form-control"
+                                       placeholder="Nombre del perfil" />
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="VelocidadBajada"
+                                       class="form-label">
+                                    Velocidad de bajada
+                                </label>
+                                <input asp-for="VelocidadBajada"
+                                       class="form-control"
+                                       placeholder="Ej. 20M" />
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="VelocidadSubida"
+                                       class="form-label">
+                                    Velocidad de subida
+                                </label>
+                                <input asp-for="VelocidadSubida"
+                                       class="form-control"
+                                       placeholder="Ej. 10M" />
+                            </div>  
+
+                            <div class="col-md-6">
+                                <label asp-for="FolioInterno"
+                                       class="form-label">
+                                    Folio interno
+                                </label>
+                                <input asp-for="FolioInterno"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Descripcion"
+                                       class="form-label">
+                                    Descripción
+                                </label>
+                                <textarea asp-for="Descripcion"
+                                          class="form-control"
+                                          rows="3"></textarea>
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a asp-controller="Planes"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary">
+                                Cancelar
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+                                Guardar plan
+                            </button>
+                        </div>
+
+                    </div>
+
+                    @* CONFIGURACIÓN AVANZADA *@
+
+                    <div class="tab-pane fade" id="avanzada">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label asp-for="Reuso"
+                                       class="form-label">Reúso</label>
+                                <input asp-for="Reuso"
+                                       type="number"
+                                       min="1"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mt-4">
+                                    <input asp-for="UsarReglasNetix"
+                                           class="form-check-input" />
+                                    <label asp-for="UsarReglasNetix"
+                                           class="form-check-label">
+                                        Usar reglas de Netix
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="LimitSubida"
+                                       class="form-label">Limit subida</label>
+                                <input asp-for="LimitSubida"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="LimitBajada"
+                                       class="form-label">Limit bajada</label>
+                                <input asp-for="LimitBajada"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstLimitSubida"
+                                       class="form-label">Burst Limit subida</label>
+                                <input asp-for="BurstLimitSubida"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstLimitBajada"
+                                       class="form-label">Burst Limit bajada</label>
+                                <input asp-for="BurstLimitBajada"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstThresholdSubida"
+                                       class="form-label">Burst Threshold subida</label>
+                                <input asp-for="BurstThresholdSubida"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstThresholdBajada"
+                                       class="form-label">Burst Threshold bajada</label>
+                                <input asp-for="BurstThresholdBajada"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstTimeSubida"
+                                       class="form-label">Burst Time subida (seg.)</label>
+                                <input asp-for="BurstTimeSubida"
+                                       type="number"
+                                       min="0"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BurstTimeBajada"
+                                       class="form-label">Burst Time bajada (seg.)</label>
+                                <input asp-for="BurstTimeBajada"
+                                       type="number"
+                                       min="0"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="QueueTypeSubida"
+                                       class="form-label">Queue Type subida</label>
+                                <input asp-for="QueueTypeSubida"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="QueueTypeBajada"
+                                       class="form-label">Queue Type bajada</label>
+                                <input asp-for="QueueTypeBajada"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Parent"
+                                       class="form-label">Parent</label>
+                                <input asp-for="Parent"
+                                       class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="PrioridadBajada"
+                                       class="form-label">Prioridad bajada</label>
+                                <input asp-for="PrioridadBajada"
+                                       type="number"
+                                       min="1"
+                                       max="8"
+                                       class="form-control" />
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a asp-controller="Planes"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary">
+                                Cancelar
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+                                Guardar plan
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

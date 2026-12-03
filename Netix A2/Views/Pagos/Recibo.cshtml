@@ -1,0 +1,23 @@
+﻿@model Netix.Controllers.PagoListado
+@{
+	ViewData["Title"] = "Recibo de pago"; var p = Model.Pago; var f = Model.Factura;
+}
+<div class="card shadow-sm">
+	<div class="card-body">
+		<h2>@f.EmpresaNombre</h2><p>RNC: @f.EmpresaRnc</p><h3>Recibo interno @p.NumeroRecibo</h3>
+		@if (p.Anulado)
+		{
+			<div class="alert alert-danger">ANULADO: @p.MotivoAnulacion — @p.UsuarioAnulacion</div>
+		}
+		<p>Cliente: @f.ClienteNombres @f.ClienteApellidos</p><p>Factura: @f.NumeroFactura</p><p>Fecha: @p.FechaPago.ToString("dd/MM/yyyy")</p><p>Forma: @p.FormaPago</p><p>Referencia: @p.ReferenciaPago</p><h4>RD$ @p.Monto.ToString("N2")</h4><p>Registrado por: @p.UsuarioRegistro</p><p>Saldo actual de la factura: RD$ @f.SaldoPendiente.ToString("N2")</p><p class="text-muted">Recibo interno, no fiscal.</p>
+		<div class="d-print-none">
+			<button type="button" onclick="window.print()" class="btn btn-primary">Imprimir</button> <a asp-action="Index" class="btn btn-secondary">Volver</a>
+			@if (User.IsInRole("Administrador") && !p.Anulado)
+			{
+				<form asp-action="Anular" method="post" class="mt-4" onsubmit="return confirm('¿Confirma la anulación del pago?');">
+					<input type="hidden" name="id" value="@p.Id" /><label for="motivo">Motivo de anulación</label><textarea id="motivo" name="motivo" maxlength="500" required class="form-control"></textarea><button class="btn btn-outline-danger mt-2">Anular pago</button>
+				</form>
+			}
+		</div>
+	</div>
+</div>

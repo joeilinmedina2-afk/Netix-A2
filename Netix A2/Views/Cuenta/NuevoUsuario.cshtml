@@ -1,0 +1,16 @@
+﻿@{
+    ViewData["Title"] = "Nuevo usuario";
+}
+@* FORMULARIO DE USUARIO *@
+<div class="container-fluid">
+    <h1 class="fw-bold mb-4">Nuevo usuario</h1>
+    <form asp-action="NuevoUsuario" method="post" class="card border-0 shadow-sm p-4" style="max-width: 650px;">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="mb-3"><label for="nombreUsuario" class="form-label">Nombre de usuario</label><input id="nombreUsuario" name="nombreUsuario" class="form-control" required minlength="3" maxlength="50" autocomplete="off" /></div>
+        <div class="mb-3"><label for="rol" class="form-label">Rol</label><select id="rol" name="rol" class="form-select" required><option value="">Seleccione...</option><option value="Secretaria">Secretaría</option></select></div>
+        <div class="mb-3"><label for="password" class="form-label">Nueva contraseña</label><input type="password" id="password" name="password" class="form-control" required minlength="12" maxlength="128" autocomplete="new-password" /><small class="text-muted">Mínimo 12 caracteres.</small></div>
+        <div class="mb-3"><label for="confirmarPassword" class="form-label">Confirmar contraseña</label><input type="password" id="confirmarPassword" name="confirmarPassword" class="form-control" required minlength="12" maxlength="128" autocomplete="new-password" /></div>
+        <div class="d-flex justify-content-end gap-2"><a asp-action="Usuarios" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-primary">Guardar</button></div>
+    </form>
+</div>

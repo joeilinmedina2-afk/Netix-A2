@@ -1,0 +1,521 @@
+﻿@model Netix.Models.Factura
+
+@{
+    ViewData["Title"] = "Detalle de factura";
+
+    var tienePagos = ViewBag.TienePagosVigentes == true;
+
+    var puedeAnular =
+        User.IsInRole("Administrador") &&
+        !Model.Anulada &&
+        !tienePagos &&
+        Model.SaldoPendiente == Model.Total &&
+        !Model.FechaPago.HasValue;
+
+    var estado = Model.Anulada
+        ? "Anulada"
+        : Model.SaldoPendiente == 0
+            ? "Pagada"
+            : Model.FechaVencimiento < Netix.Services.FechaNetix.Hoy
+                ? "Vencida"
+                : Model.SaldoPendiente < Model.Total ? "Pago parcial" : "Pendiente";
+
+    var colorEstado = estado switch
+    {
+        "Anulada" => "bg-secondary",
+        "Pagada" => "bg-success",
+        "Vencida" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}
+
+<style>
+    @@media print {
+        .no-imprimir, header, footer, nav, .modal {
+            display: none !important;
+        }
+
+        .factura-documento {
+            border: none !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+
+    @* 1. MENSAJES DEL SISTEMA *@
+
+    @if (TempData["Exito"] is string exito)
+    {
+        <div class="alert alert-success no-imprimir">
+            @exito
+        </div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger no-imprimir">
+            @error
+        </div>
+    }
+
+    @* 2. ACCIONES DE LA FACTURA *@
+
+    <div class="d-flex flex-wrap gap-2 mb-3 no-imprimir">
+
+        <a asp-action="Index"
+           class="btn btn-outline-primary">
+            Volver
+        </a>
+
+        <button type="button"
+                onclick="window.print()"
+                class="btn btn-primary">
+            Imprimir / Guardar PDF
+        </button>
+
+        @if (!Model.Anulada && Model.SaldoPendiente > 0)
+        {
+            <a asp-controller="Pagos"
+               asp-action="Registrar"
+               asp-route-id="@Model.Id"
+               class="btn btn-success">
+                Registrar pago
+            </a>
+        }
+
+        @if (puedeAnular)
+        {
+            <button type="button"
+                    class="btn btn-outline-danger ms-auto"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalAnularFactura">
+                Anular factura
+            </button>
+        }
+
+    </div>
+
+    @if (User.IsInRole("Administrador") &&
+        !Model.Anulada && !puedeAnular)
+    {
+        <div class="alert alert-warning no-imprimir">
+
+            @if (tienePagos)
+            {
+                <span>
+                    Esta factura tiene pagos vigentes.
+                    Debe anularlos antes de anular la factura.
+                </span>
+            }
+            else
+            {
+                <span>
+                    La factura presenta movimientos que
+                    deben revisarse antes de su anulación.
+                </span>
+            }
+
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm factura-documento">
+
+        <div class="card-body p-4">
+
+            @* 3. DATOS DE LA EMPRESA *@
+
+            <div class="d-flex justify-content-between
+                        align-items-start flex-wrap gap-3">
+
+                <div>
+                    <h2 class="fw-bold mb-2">
+                        @Model.EmpresaNombre
+                    </h2>
+
+                    <div>@Model.EmpresaRazonSocial</div>
+                    <div>RNC: @Model.EmpresaRnc</div>
+                    <div>@Model.EmpresaDireccion</div>
+                    <div>@Model.EmpresaTelefono</div>
+                    <div>@Model.EmpresaCorreo</div>
+                </div>
+
+                <div class="text-end">
+
+                    <h4 class="fw-bold">
+                        Factura interna
+                    </h4>
+
+                    <h5>@Model.NumeroFactura</h5>
+
+                    <span class="badge @colorEstado">
+                        @estado
+                    </span>
+
+                </div>
+
+            </div>
+
+            <hr />
+
+            <p class="text-muted small">
+                Documento interno. No constituye
+                comprobante fiscal NCF/e-CF.
+            </p>
+
+            @if (Model.Anulada)
+            {
+                <div class="alert alert-danger text-center">
+                    <h3 class="fw-bold mb-1">
+                        FACTURA ANULADA
+                    </h3>
+
+                    <p class="mb-0">
+                        Este documento no representa
+                        una deuda exigible.
+                    </p>
+                </div>
+            }
+
+            @* 4. DATOS DEL CLIENTE Y SERVICIO *@
+
+            <div class="row g-4 mb-4">
+
+                <div class="col-md-6">
+
+                    <h6 class="fw-bold text-primary">
+                        Datos del cliente
+                    </h6>
+
+                    <div>
+                        <strong>Cliente:</strong>
+                        @Model.ClienteNombres
+                        @Model.ClienteApellidos
+                    </div>
+
+                    <div>
+                        <strong>Documento:</strong>
+                        @Model.ClienteDocumento
+                    </div>
+
+                    <div>
+                        <strong>Dirección:</strong>
+                        @Model.ClienteDireccion
+                    </div>
+
+                    <div>
+                        <strong>Teléfono:</strong>
+                        @Model.ClienteTelefono
+                    </div>
+
+                    <div>
+                        <strong>Correo:</strong>
+                        @Model.ClienteCorreo
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <h6 class="fw-bold text-primary">
+                        Información de facturación
+                    </h6>
+
+                    <div>
+                        <strong>Contrato:</strong>
+                        @Model.CodigoServicio
+                    </div>
+
+                    <div>
+                        <strong>Plan:</strong>
+                        @Model.PlanNombre
+                    </div>
+
+                    <div>
+                        <strong>Período:</strong>
+                        @Model.Periodo.ToString("MM/yyyy")
+                    </div>
+
+                    <div>
+                        <strong>Emisión:</strong>
+                        @Model.FechaEmision.ToString("dd/MM/yyyy")
+                    </div>
+
+                    <div>
+                        <strong>Vencimiento:</strong>
+                        @Model.FechaVencimiento.ToString("dd/MM/yyyy")
+                    </div>
+
+                    @if (Model.FechaPago.HasValue)
+                    {
+                        <div>
+                            <strong>Fecha de liquidación:</strong>
+                            @Model.FechaPago.Value.ToString("dd/MM/yyyy")
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+            @if (ViewBag.Conceptos is List<Netix.Models.ConceptoFactura> conceptos && conceptos.Count > 0)
+            {
+                <h6>Conceptos facturados (impuestos incluidos)</h6>
+                <table class="table table-bordered">
+                    <thead><tr><th>Concepto</th><th class="text-end">Importe</th></tr></thead>
+                    <tbody>
+                        @foreach (var concepto in conceptos)
+                        {
+                            <tr><td>@concepto.Descripcion</td><td class="text-end">RD$ @concepto.Importe.ToString("N2")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            @* 5. DESGLOSE DE IMPORTES *@
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered align-middle">
+
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Concepto</th>
+                            <th class="text-end">Importe</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Subtotal</td>
+                            <td class="text-end">
+                                RD$ @Model.Subtotal.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>ITBIS</td>
+                            <td class="text-end">
+                                RD$ @Model.Itbis.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>CDT</td>
+                            <td class="text-end">
+                                RD$ @Model.Cdt.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>ISC</td>
+                            <td class="text-end">
+                                RD$ @Model.Isc.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Ajuste de redondeo</td>
+                            <td class="text-end">
+                                RD$ @Model.AjusteRedondeo.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr class="table-light fw-bold">
+                            <td>Total original</td>
+                            <td class="text-end">
+                                RD$ @Model.Total.ToString("N2")
+                            </td>
+                        </tr>
+
+                        @if (!Model.Anulada)
+                        {
+                            <tr>
+                                <td>Total pagado</td>
+                                <td class="text-end text-success">
+                                    RD$ @((Model.Total - Model.SaldoPendiente).ToString("N2"))
+                                </td>
+                            </tr>
+                        }
+
+                        <tr class="fw-bold">
+                            <td>Saldo pendiente</td>
+                            <td class="text-end">
+                                RD$ @Model.SaldoPendiente.ToString("N2")
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            @* 6. INFORMACIÓN DE AUDITORÍA *@
+
+            <div class="small text-muted mt-3">
+                Emitida por: @Model.UsuarioEmision
+            </div>
+
+            @if (Model.Anulada)
+            {
+                <div class="border rounded p-3 mt-4">
+
+                    <h6 class="fw-bold text-danger">
+                        Información de anulación
+                    </h6>
+
+                    <div>
+                        <strong>Motivo:</strong>
+                        <span style="white-space: pre-wrap;">@Model.MotivoAnulacion</span>
+                    </div>
+
+                    <div>
+                        <strong>Anulada por:</strong>
+                        @Model.UsuarioAnulacion
+                    </div>
+
+                    @if (Model.FechaAnulacionUtc.HasValue)
+                    {
+                        <div>
+                            <strong>Fecha y hora:</strong>
+                            @Model.FechaAnulacionUtc.Value.AddHours(-4).ToString("dd/MM/yyyy hh:mm tt")
+                        </div>
+                    }
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+@* 7. CONFIRMACIÓN DE ANULACIÓN *@
+
+@if (puedeAnular)
+{
+    <div class="modal fade no-imprimir"
+         id="modalAnularFactura"
+         tabindex="-1"
+         aria-labelledby="tituloAnularFactura"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form asp-controller="Facturas"
+                      asp-action="Anular"
+                      method="post"
+                      asp-antiforgery="true">
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.Id" />
+
+                    <div class="modal-header bg-danger text-white">
+
+                        <h5 class="modal-title"
+                            id="tituloAnularFactura">
+                            Anular factura
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close btn-close-white"
+                                data-bs-dismiss="modal"
+                                aria-label="Cerrar">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="alert alert-warning">
+                            Esta operación anulará la factura
+                            y eliminará su saldo exigible,
+                            pero conservará el documento
+                            y su historial.
+                        </div>
+
+                        <p>
+                            <strong>Factura:</strong>
+                            @Model.NumeroFactura
+                        </p>
+
+                        <p>
+                            <strong>Cliente:</strong>
+                            @Model.ClienteNombres
+                            @Model.ClienteApellidos
+                        </p>
+
+                        <p>
+                            <strong>Total:</strong>
+                            RD$ @Model.Total.ToString("N2")
+                        </p>
+
+                        <div class="mb-3">
+
+                            <label for="motivoAnulacion"
+                                   class="form-label fw-semibold">
+                                Motivo de anulación
+                            </label>
+
+                            <textarea id="motivoAnulacion"
+                                  name="motivo"
+                                  class="form-control"
+                                  rows="4"
+                                  minlength="5"
+                                  maxlength="500"
+                                  required
+                                  placeholder="Indique el motivo de la anulación"></textarea>
+
+                            <small class="text-muted">
+                                Entre 5 y 500 caracteres.
+                            </small>
+
+                        </div>
+
+                        <div class="form-check">
+
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   id="confirmarAnulacion"
+                                   required />
+
+                            <label class="form-check-label"
+                                   for="confirmarAnulacion">
+                                Confirmo que deseo anular
+                                esta factura.
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger">
+                            Confirmar anulación
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+}

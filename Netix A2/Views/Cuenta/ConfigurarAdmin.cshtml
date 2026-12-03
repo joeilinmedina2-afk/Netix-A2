@@ -1,0 +1,73 @@
+﻿@{
+    ViewData["Title"] = "Configurar administrador";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar administrador - Netix</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-5">
+                <div class="card shadow border-0">
+                    <div class="card-body p-4">
+                        <h2 class="text-center mb-2">Netix</h2>
+                        <p class="text-center text-muted mb-4">
+                            Configuración inicial del administrador
+                        </p>
+
+                        <div class="alert alert-info">
+                            Usuario: <strong>Admin</strong>
+                        </div>
+
+                        <form asp-controller="Cuenta"
+                              asp-action="ConfigurarAdmin"
+                              method="post">
+                            @Html.AntiForgeryToken()
+
+                            <div asp-validation-summary="All"
+                                 class="text-danger mb-3"></div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Contraseña</label>
+                                <input type="password"
+                                       name="password"
+                                       class="form-control"
+                                       minlength="12"
+                                       autocomplete="new-password"
+                                       required />
+                                <small class="text-muted">
+                                    Mínimo 12 caracteres.
+                                </small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Confirmar contraseña
+                                </label>
+                                <input type="password"
+                                       name="confirmarPassword"
+                                       class="form-control"
+                                       minlength="12"
+                                       autocomplete="new-password"
+                                       required />
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Crear administrador
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

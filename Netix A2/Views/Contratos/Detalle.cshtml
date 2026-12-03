@@ -1,0 +1,393 @@
+﻿@model Netix.Models.Contrato
+@using Netix.Services
+@{
+    ViewData["Title"] = "Detalle del contrato";
+    var fiscal = Model.Mensualidad >= 0 && decimal.Round(Model.Mensualidad, 2) == Model.Mensualidad
+        ? ImpuestosNetix.Calcular(Model.Mensualidad, Model.AplicaItbis, Model.AplicaCdt, Model.AplicaIsc) : null;
+    string SiNo(bool valor) => valor ? "Sí" : "No";
+}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between mb-4 d-print-none">
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver a contratos</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Guardar como PDF</button>
+    </div>
+    <h1 class="fw-bold d-print-none">Contrato @Model.NumeroContrato</h1>
+    <p class="d-print-none">Fecha: @Model.FechaContrato.ToString("dd/MM/yyyy") | Estado: @Model.EstadoRegistro</p>
+    <p class="text-muted d-print-none">Desglose de la mensualidad según los impuestos registrados. No constituye comprobante fiscal. Los datos de firma no constituyen firma electrónica.</p>
+    @* GESTIÓN DEL ESTADO *@
+    <div class="d-print-none">
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        @if (TempData["Exito"] is string exito)
+        {
+            <div class="alert alert-success">@exito</div>
+        }
+        @if (User.IsInRole("Administrador"))
+        {
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>Gestión del contrato</h5>
+                    @if (Model.EstadoRegistro == "Pendiente")
+                    {
+                        <form asp-controller="CicloContratos" asp-action="Activar" method="post" asp-antiforgery="true" class="mb-3">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <div class="row g-3">
+                                <div class="col-md-6"><label for="firmante" class="form-label">Firmante del cliente</label><input id="firmante" name="firmante" class="form-control" value="@Model.NombreFirmanteCliente" maxlength="4000" required /></div>
+                                <div class="col-md-6"><label for="lugar" class="form-label">Lugar de firma</label><input id="lugar" name="lugar" class="form-control" value="@Model.LugarFirma" maxlength="4000" required /></div>
+                                <div class="col-md-6"><label for="firmaCliente" class="form-label">Fecha de firma del cliente</label><input type="date" id="firmaCliente" name="firmaCliente" class="form-control" value="@(Model.FechaFirmaCliente?.ToString("yyyy-MM-dd"))" min="@Model.FechaContrato.ToString("yyyy-MM-dd")" max="@FechaNetix.Hoy.ToString("yyyy-MM-dd")" required /></div>
+                                <div class="col-md-6"><label for="firmaEmpresa" class="form-label">Fecha de firma de la empresa</label><input type="date" id="firmaEmpresa" name="firmaEmpresa" class="form-control" value="@(Model.FechaFirmaEmpresa?.ToString("yyyy-MM-dd"))" min="@Model.FechaContrato.ToString("yyyy-MM-dd")" max="@FechaNetix.Hoy.ToString("yyyy-MM-dd")" required /></div>
+                            </div>
+                            <div class="form-check my-3"><input type="checkbox" class="form-check-input" id="confirmarFirmas" name="confirmarFirmas" value="true" required /><label for="confirmarFirmas" class="form-check-label">Confirmo que ambas partes firmaron, que el cliente aceptó las condiciones y recibió y leyó la información de protección de datos.</label></div>
+                            <button class="btn btn-success" type="submit">Activar contrato</button>
+                        </form>
+                    }
+                    @if (Model.EstadoRegistro == "Activo" && Model.FechaVencimiento.HasValue && Model.FechaVencimiento.Value < FechaNetix.Hoy && (Model.RenovacionContrato == "Automatica" || Model.RenovacionContrato == "Acuerdo"))
+                    {
+                        <form asp-controller="CicloContratos" asp-action="Renovar" method="post" asp-antiforgery="true" class="mb-3">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <div class="form-check mb-2"><input type="checkbox" class="form-check-input" id="confirmarRenovacion" name="confirmar" value="true" required /><label for="confirmarRenovacion" class="form-check-label">Confirmo que los datos y condiciones anteriores siguen vigentes. Se finalizará el contrato anterior y se creará otro pendiente con el mismo precio, sin cargo de instalación y sin firmas registradas.</label></div>
+                            <button class="btn btn-primary" type="submit">Renovar contrato</button>
+                        </form>
+                    }
+                    @if (Model.EstadoRegistro == "Activo" || Model.EstadoRegistro == "Pendiente")
+                    {
+                        <form asp-controller="CicloContratos" asp-action="Finalizar" method="post" asp-antiforgery="true">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <div class="form-check mb-2"><input type="checkbox" class="form-check-input" id="confirmarFinalizacion" name="confirmar" value="true" required /><label for="confirmarFinalizacion" class="form-check-label">Confirmo que corresponde finalizar el contrato según sus condiciones.</label></div>
+                            <button class="btn btn-outline-danger" type="submit">Finalizar contrato</button>
+                        </form>
+                    }
+                    <p class="text-muted mt-3 mb-0">Estas acciones no modifican MikroTik ni generan facturas.</p>
+                </div>
+            </div>
+        }
+    </div>
+    <article id="documentoContrato">
+        <div class="encabezado-contrato">
+            <div class="empresa-contrato">@Model.EmpresaNombre</div>
+            <div>RNC: @Model.EmpresaRnc</div>
+            <h1>CONTRATO DE PRESTACIÓN DE SERVICIOS DE INTERNET</h1>
+            <p>Contrato núm. @Model.NumeroContrato — @Model.FechaContrato.ToString("dd/MM/yyyy")</p>
+        </div>
+        <p>Entre @Model.EmpresaRazonSocial, en adelante LA EMPRESA, y @Model.ClienteNombres @Model.ClienteApellidos, en adelante EL CLIENTE, se establecen las condiciones de prestación del servicio que se detallan a continuación.</p>
+        @* 1. DATOS DE LA EMPRESA *@
+        <section class="clausula">
+            <h2>PRIMERA: DATOS DE LA EMPRESA.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Nombre comercial:</strong> <span class="texto-clausula">@Model.EmpresaNombre</span></p>
+                <p><strong>Razón social:</strong> <span class="texto-clausula">@Model.EmpresaRazonSocial</span></p>
+                <p><strong>RNC:</strong> <span class="texto-clausula">@Model.EmpresaRnc</span></p>
+                <p><strong>Teléfono:</strong> <span class="texto-clausula">@Model.EmpresaTelefono</span></p>
+                <p><strong>Correo:</strong> <span class="texto-clausula">@Model.EmpresaCorreo</span></p>
+                <p><strong>Dirección:</strong> <span class="texto-clausula">@Model.EmpresaDireccion</span></p>
+            </div>
+        </section>
+        @* 2. DATOS DEL CLIENTE *@
+        <section class="clausula">
+            <h2>SEGUNDA: DATOS DEL CLIENTE.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Nombres:</strong> <span class="texto-clausula">@Model.ClienteNombres</span></p>
+                <p><strong>Apellidos:</strong> <span class="texto-clausula">@Model.ClienteApellidos</span></p>
+                <p><strong>Tipo de identificación:</strong> <span class="texto-clausula">@Model.ClienteTipoDocumento</span></p>
+                <p><strong>Documento:</strong> <span class="texto-clausula">@Model.ClienteDocumento</span></p>
+                <p><strong>Teléfono:</strong> <span class="texto-clausula">@Model.ClienteTelefono</span></p>
+                <p><strong>Correo:</strong> <span class="texto-clausula">@Model.ClienteCorreo</span></p>
+                <p><strong>Dirección:</strong> <span class="texto-clausula">@Model.ClienteDireccion</span></p>
+            </div>
+        </section>
+        @* 3. PLAN Y SERVICIO *@
+        <section class="clausula">
+            <h2>TERCERA: PLAN Y SERVICIO.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Plan:</strong> <span class="texto-clausula">@Model.PlanNombre</span></p>
+                <p><strong>Tipo de servicio:</strong> <span class="texto-clausula">@Model.TipoServicio</span></p>
+                <p><strong>Descarga:</strong> <span class="texto-clausula">@Model.VelocidadDescarga</span></p>
+                <p><strong>Subida:</strong> <span class="texto-clausula">@Model.VelocidadSubida</span></p>
+                <p><strong>Mensualidad final (RD$):</strong> <span class="texto-clausula">@Model.Mensualidad.ToString("N2")</span></p>
+                <p><strong>Instalación (RD$):</strong> <span class="texto-clausula">@Model.CostoInstalacion.ToString("N2")</span></p>
+                <p><strong>Activación:</strong> <span class="texto-clausula">@(Model.FechaActivacion?.ToString("dd/MM/yyyy") ?? "Sin registrar")</span></p>
+                <p><strong>Forma de pago:</strong> <span class="texto-clausula">@Model.FormaPago</span></p>
+                <p><strong>ITBIS:</strong> <span class="texto-clausula">@SiNo(Model.AplicaItbis)</span></p>
+                <p><strong>CDT:</strong> <span class="texto-clausula">@SiNo(Model.AplicaCdt)</span></p>
+                <p><strong>ISC:</strong> <span class="texto-clausula">@SiNo(Model.AplicaIsc)</span></p>
+                <div class="col-12">
+                    @if (fiscal != null)
+                    {
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr><th scope="row">Precio base</th><td class="text-end">RD$ @fiscal.Subtotal.ToString("N2")</td></tr>
+                                <tr><th scope="row">ITBIS</th><td class="text-end">RD$ @fiscal.Itbis.ToString("N2")</td></tr>
+                                <tr><th scope="row">CDT</th><td class="text-end">RD$ @fiscal.Cdt.ToString("N2")</td></tr>
+                                <tr><th scope="row">ISC</th><td class="text-end">RD$ @fiscal.Isc.ToString("N2")</td></tr>
+                                <tr><th scope="row">Total de impuestos</th><td class="text-end">RD$ @fiscal.TotalImpuestos.ToString("N2")</td></tr>
+                                <tr><th scope="row">Ajuste de redondeo</th><td class="text-end">RD$ @fiscal.AjusteRedondeo.ToString("N2")</td></tr>
+                                <tr><th scope="row">Mensualidad final</th><td class="text-end">RD$ @fiscal.Total.ToString("N2")</td></tr>
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="text-danger">Mensualidad inválida; revise el contrato.</p>
+                    }
+                </div>
+            </div>
+        </section>
+        @* 4. EQUIPOS ENTREGADOS *@
+        <section class="clausula">
+            <h2>CUARTA: EQUIPOS ENTREGADOS.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Tipo:</strong> <span class="texto-clausula">@Model.TipoEquipo</span></p>
+                <p><strong>Marca:</strong> <span class="texto-clausula">@Model.MarcaEquipo</span></p>
+                <p><strong>Modelo:</strong> <span class="texto-clausula">@Model.ModeloEquipo</span></p>
+                <p><strong>Serie:</strong> <span class="texto-clausula">@Model.NumeroSerieEquipo</span></p>
+                <p><strong>Propiedad:</strong> <span class="texto-clausula">@Model.PropiedadEquipo</span></p>
+                <p><strong>Estado:</strong> <span class="texto-clausula">@Model.EstadoEquipo</span></p>
+                <p><strong>Observaciones:</strong> <span class="texto-clausula">@Model.ObservacionesEquipo</span></p>
+            </div>
+        </section>
+        @* 5. DURACIÓN *@
+        <section class="clausula">
+            <h2>QUINTA: DURACIÓN.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Inicio:</strong> <span class="texto-clausula">@(Model.FechaInicioVigencia?.ToString("dd/MM/yyyy") ?? "Sin registrar")</span></p>
+                <p><strong>Vencimiento:</strong> <span class="texto-clausula">@(Model.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "Indefinido")</span></p>
+                <p><strong>Duración:</strong> <span class="texto-clausula">@Model.DuracionContrato</span></p>
+                <p><strong>Renovación:</strong> <span class="texto-clausula">@Model.RenovacionContrato</span></p>
+                <p><strong>Aviso de cancelación (días):</strong> <span class="texto-clausula">@Model.AvisoCancelacionDias</span></p>
+                <p><strong>Condiciones:</strong> <span class="texto-clausula">@Model.CondicionesCancelacion</span></p>
+            </div>
+        </section>
+        @* 6. FACTURACIÓN Y SUSPENSIÓN *@
+        <section class="clausula">
+            <h2>SEXTA: FACTURACIÓN Y SUSPENSIÓN.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Día de pago:</strong> <span class="texto-clausula">@Model.DiaPago</span></p>
+                <p><strong>Días de gracia:</strong> <span class="texto-clausula">@Model.DiasGracia</span></p>
+                <p><strong>Aviso de vencimiento (días):</strong> <span class="texto-clausula">@Model.AvisoVencimientoDias</span></p>
+                <p><strong>Reconexión (RD$):</strong> <span class="texto-clausula">@Model.CostoReconexion.ToString("N2")</span></p>
+                <p><strong>Política de suspensión:</strong> <span class="texto-clausula">@Model.PoliticaSuspension</span></p>
+                <p><strong>Medio de notificación:</strong> <span class="texto-clausula">@Model.MedioNotificacion</span></p>
+                <p><strong>Correo:</strong> <span class="texto-clausula">@SiNo(Model.EnviarCorreo)</span></p>
+                <p><strong>WhatsApp:</strong> <span class="texto-clausula">@SiNo(Model.EnviarWhatsApp)</span></p>
+                <p><strong>SMS:</strong> <span class="texto-clausula">@SiNo(Model.EnviarSms)</span></p>
+                <p><strong>Condiciones de pago:</strong> <span class="texto-clausula">@Model.CondicionesPago</span></p>
+            </div>
+        </section>
+        @* 7. DERECHOS Y OBLIGACIONES *@
+        <section class="clausula">
+            <h2>SÉPTIMA: DERECHOS Y OBLIGACIONES.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Empresa:</strong> <span class="texto-clausula">@Model.ObligacionesEmpresa</span></p>
+                <p><strong>Cliente:</strong> <span class="texto-clausula">@Model.ObligacionesCliente</span></p>
+                <p><strong>Condiciones del servicio:</strong> <span class="texto-clausula">@Model.CondicionesServicio</span></p>
+                <p><strong>Soporte técnico:</strong> <span class="texto-clausula">@Model.SoporteTecnico</span></p>
+            </div>
+        </section>
+        @* 8. PROTECCIÓN DE DATOS *@
+        <section class="clausula">
+            <h2>OCTAVA: PROTECCIÓN DE DATOS.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Política de datos:</strong> <span class="texto-clausula">@Model.PoliticaDatos</span></p>
+                <p><strong>Lectura registrada:</strong> <span class="texto-clausula">@SiNo(Model.AceptaPoliticaDatos)</span></p>
+            </div>
+        </section>
+        @* 9. ACEPTACIÓN Y FIRMAS *@
+        <section class="clausula">
+            <h2>NOVENA: ACEPTACIÓN Y FIRMAS.</h2>
+            <div class="contenido-clausula">
+                <p><strong>Firmante del cliente:</strong> <span class="texto-clausula">@Model.NombreFirmanteCliente</span></p>
+                <p><strong>Fecha de firma del cliente:</strong> <span class="texto-clausula">@(Model.FechaFirmaCliente?.ToString("dd/MM/yyyy") ?? "Sin registrar")</span></p>
+                <p><strong>Representante:</strong> <span class="texto-clausula">@Model.NombreRepresentante</span></p>
+                <p><strong>Fecha de firma de la empresa:</strong> <span class="texto-clausula">@(Model.FechaFirmaEmpresa?.ToString("dd/MM/yyyy") ?? "Sin registrar")</span></p>
+                <p><strong>Lugar:</strong> <span class="texto-clausula">@Model.LugarFirma</span></p>
+                <p><strong>Aceptación registrada:</strong> <span class="texto-clausula">@SiNo(Model.AceptaCondiciones)</span></p>
+                <p><strong>Observaciones:</strong> <span class="texto-clausula">@Model.Observaciones</span></p>
+            </div>
+        </section>
+        <div class="firmas-contrato row text-center mt-5 mb-4">
+            <div class="col-6"><div class="border-top pt-2">Firma del cliente<br />@Model.ClienteNombres @Model.ClienteApellidos</div></div>
+            <div class="col-6"><div class="border-top pt-2">Firma del representante<br />@Model.NombreRepresentante</div></div>
+        </div>
+    </article>
+</div>
+<style>
+    /* 1. DOCUMENTO CONTINUO, ESTILO CARTA */
+    #documentoContrato {
+        max-width: 216mm;
+        margin: 1rem auto;
+        padding: 15mm;
+        background: white;
+        color: black;
+        font: 11pt/1.15 "Times New Roman", serif;
+        overflow-wrap: anywhere;
+    }
+
+        #documentoContrato p {
+            text-align: justify;
+            margin: 0 0 3pt;
+        }
+
+        #documentoContrato .encabezado-contrato, #documentoContrato .encabezado-contrato p {
+            text-align: center;
+        }
+
+        #documentoContrato h1 {
+            font-size: 13pt;
+            font-weight: bold;
+            margin: 3pt 0;
+        }
+
+        #documentoContrato .empresa-contrato {
+            font-size: 14pt;
+            font-weight: bold;
+        }
+
+        #documentoContrato .clausula {
+            display: block;
+            margin: 0 0 3pt;
+            padding: 0;
+            text-align: justify;
+        }
+
+        #documentoContrato h2 {
+            display: inline;
+            font: bold 1em/1.15 "Times New Roman", serif;
+            margin: 0;
+            padding: 0;
+        }
+
+            #documentoContrato h2::after {
+                content: " ";
+            }
+
+        #documentoContrato .contenido-clausula, #documentoContrato .contenido-clausula > p {
+            display: inline;
+            margin: 0;
+            padding: 0;
+        }
+
+            #documentoContrato .contenido-clausula > p::after {
+                content: "; ";
+            }
+
+            #documentoContrato .contenido-clausula > p:last-child::after {
+                content: ".";
+            }
+
+        #documentoContrato .texto-clausula {
+            white-space: normal;
+        }
+
+        #documentoContrato .contenido-clausula > .col-12 {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+
+        #documentoContrato .table {
+            display: block;
+            width: 100%;
+            margin: 2pt 0;
+            font: inherit;
+        }
+
+            #documentoContrato .table tbody, #documentoContrato .table tr {
+                display: inline;
+            }
+
+            #documentoContrato .table th, #documentoContrato .table td {
+                display: inline;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                box-shadow: none;
+                font: inherit;
+            }
+
+            #documentoContrato .table th {
+                font-weight: bold;
+            }
+
+                #documentoContrato .table th::after {
+                    content: ": ";
+                }
+
+            #documentoContrato .table td::after {
+                content: "; ";
+            }
+
+            #documentoContrato .table tr:last-child td::after {
+                content: ".";
+            }
+
+        #documentoContrato .firmas-contrato {
+            display: flex;
+            flex-wrap: nowrap;
+            margin: 0 !important;
+            padding-top: 9mm;
+            break-inside: avoid;
+        }
+
+            #documentoContrato .firmas-contrato > div {
+                width: 50%;
+                padding: 0 5mm;
+            }
+
+            #documentoContrato .firmas-contrato .pt-2 {
+                padding-top: 2pt !important;
+            }
+    /* 2. IMPRESIÓN SIN ELEMENTOS ADMINISTRATIVOS */
+    @@page {
+        size: letter;
+        margin: 15mm;
+    }
+
+    @@media print {
+        header, nav, footer, .d-print-none {
+            display: none !important;
+        }
+
+        html, body, main, .container, .container-fluid {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: auto !important;
+            max-width: none !important;
+            min-height: 0 !important;
+            height: auto !important;
+            background: white !important;
+        }
+
+        #documentoContrato {
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: none;
+            width: auto;
+            font: 10pt/1.1 "Times New Roman", serif;
+        }
+
+            #documentoContrato .empresa-contrato {
+                font-size: 12pt;
+            }
+
+            #documentoContrato h1 {
+                font-size: 11pt;
+                margin: 2pt 0;
+            }
+
+            #documentoContrato .clausula {
+                margin-bottom: 2pt;
+                break-inside: auto;
+            }
+
+            #documentoContrato p {
+                orphans: 2;
+                widows: 2;
+            }
+
+            #documentoContrato .firmas-contrato {
+                padding-top: 8mm;
+            }
+    }
+</style>

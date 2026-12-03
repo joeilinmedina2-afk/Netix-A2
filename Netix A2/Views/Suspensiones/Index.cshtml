@@ -1,0 +1,179 @@
+﻿@model List<Netix.Controllers.ServicioSuspension>
+@{
+    ViewData["Title"] = "Suspensiones";
+    var historial = (List<Netix.Models.SuspensionServicio>)ViewBag.Historial;
+}
+<div class="container-fluid">
+    <h1 class="fw-bold">Gestión de suspensiones</h1>
+    <div class="alert alert-info">Los cambios de red requieren confirmación de MikroTik.</div>
+    @if (TempData["Mensaje"] is string mensaje)
+    {
+        <div class="alert alert-success">@mensaje</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card card-body">Contratos con mora<h3>@Model.Count(x => x.Vencidas > 0)</h3></div></div>
+        <div class="col-md-4"><div class="card card-body">Solicitudes pendientes<h3>@Model.Count(x => x.Solicitud != null)</h3></div></div>
+        <div class="col-md-4"><div class="card card-body">Saldo vencido fuera de gracia<h3>RD$ @Model.Sum(x => x.SaldoVencido).ToString("N2")</h3></div></div>
+    </div>
+    @* 1. SOLICITUD MANUAL *@
+    <div class="card card-body mb-4">
+        <h5>Solicitar suspensión</h5>
+        <form asp-action="Suspender" method="post">
+            <label class="form-label" for="buscarContrato">Buscar cliente o contrato</label>
+            <input type="search" class="form-control mb-2" id="buscarContrato" autocomplete="off"
+                   placeholder="Nombre, apellido, contrato, cédula o teléfono" aria-controls="resultadosContrato" />
+            <input type="hidden" name="servicioId" id="servicioId" required />
+            <div id="contratoSeleccionado" class="alert alert-info py-2 mb-2" hidden></div>
+            <div id="resultadosContrato" class="list-group mb-2" style="max-height:260px;overflow-y:auto" aria-live="polite">
+                @foreach (var s in Model.Where(x => x.Solicitud == null))
+                {
+                    <button type="button" class="list-group-item list-group-item-action contrato-resultado"
+                            data-id="@s.Id" data-search="@($"{s.Codigo} {s.Cliente} {s.Documento} {s.Telefono}")" hidden>
+                        <strong>@s.Cliente</strong> — @s.Codigo
+                        <small class="d-block text-muted">@s.Documento · @s.Telefono</small>
+                    </button>
+                }
+            </div>
+            <p id="sinResultadosContrato" class="text-muted small" hidden>No se encontraron contratos disponibles para esa búsqueda.</p>
+            <p class="text-muted small">Escribe para buscar y haz clic en el contrato correcto antes de registrar la solicitud.</p>
+            <label class="form-label" for="motivo">Motivo</label>
+            <select name="motivo" id="motivo" class="form-select mb-2" required>
+                <option value="">Seleccione</option>
+                @foreach (var m in new[] { "Falta de pago", "Solicitud del cliente", "Incumplimiento del contrato", "Mantenimiento", "Otro" })
+                {
+                    <option>@m</option>
+                }
+            </select>
+            <label class="form-label" for="observaciones">Observaciones</label>
+            <textarea class="form-control mb-2" id="observaciones" name="observaciones" maxlength="500"></textarea>
+            <button class="btn btn-primary" type="submit">Registrar solicitud</button>
+        </form>
+    </div>
+    @* 2. CONSULTA Y FILTROS *@
+    <div class="row g-2 mb-3">
+        <div class="col-md-6"><input id="buscar" class="form-control" placeholder="Buscar cliente, contrato, documento o teléfono" /></div>
+        <div class="col-md-3"><select id="estado" class="form-select"><option value="">Todos</option><option value="Mora">Con mora</option><option value="Pendiente">Solicitud pendiente</option></select></div>
+        <div class="col-md-3">
+            <select id="zona" class="form-select">
+                <option value="">Todas las zonas</option>@foreach (var z in Model.Select(x => x.Zona).Distinct()) {
+                <option>@z</option>
+                                }
+            </select>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="tabla">
+            <thead class="table-primary"><tr><th>Contrato</th><th>Cliente</th><th>Documento</th><th>Teléfono</th><th>Zona histórica</th><th>Vencidas</th><th>Saldo</th><th>Solicitud / motivo</th><th>Acciones</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr data-zona="@s.Zona" data-mora="@(s.Vencidas > 0 ? "Mora" : "")" data-pendiente="@(s.Solicitud != null ? "Pendiente" : "")">
+                        <td>@s.Codigo</td>
+                        <td>@s.Cliente</td>
+                        <td>@s.Documento</td>
+                        <td>@s.Telefono</td>
+                        <td>@s.Zona</td>
+                        <td>@s.Vencidas</td>
+                        <td>RD$ @s.Saldo.ToString("N2")</td>
+                        <td>@(s.Solicitud == null ? "Sin solicitud" : (s.Solicitud.FechaIntentoReactivacionUtc != null ? "Reactivación pendiente: " : s.Solicitud.FechaCorteConfirmadoUtc != null ? "Suspendido: " : "Pendiente: ") + s.Solicitud.Motivo)</td>
+                        <td>
+                            @if (s.FacturaId.HasValue)
+                            {
+                                <a asp-controller="Pagos" asp-action="Registrar" asp-route-id="@s.FacturaId" class="btn btn-sm btn-primary">Registrar pago</a>
+                            }
+                            @if (s.Solicitud != null)
+                            {
+                                @if (s.Solicitud.FechaCorteConfirmadoUtc == null)
+                                {
+                                    <form asp-action="EjecutarCorte" method="post" class="d-inline"><input type="hidden" name="id" value="@s.Solicitud.Id" /><button class="btn btn-sm btn-danger" onclick="return confirm('¿Ejecutar corte real?')">Ejecutar corte</button></form>
+                                    @if (s.Solicitud.FechaIntentoCorteUtc == null)
+                                    {
+                                        <form asp-action="Cancelar" method="post" class="d-inline"><input type="hidden" name="id" value="@s.Solicitud.Id" /><button class="btn btn-sm btn-secondary">Cancelar solicitud</button></form>
+                                    }
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactivar" method="post" class="d-inline"><input type="hidden" name="id" value="@s.Solicitud.Id" /><button class="btn btn-sm btn-success" onclick="return confirm('¿Reactivar servicio?')">Reactivar</button></form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p id="vacio" class="text-muted">No hay servicios para los filtros seleccionados.</p>
+    @* 3. HISTORIAL *@
+    <h5 class="mt-4">Historial de solicitudes</h5>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Contrato ID</th><th>Motivo</th><th>Observaciones</th><th>Solicitada por</th><th>Fecha</th><th>Cancelada por</th><th>Fecha cierre</th><th>Corte confirmado UTC</th><th>Reactivación confirmada UTC</th></tr></thead>
+            <tbody>
+                @foreach (var s in historial)
+                {
+                    <tr><td>@s.ContratoId</td><td>@s.Motivo</td><td>@s.Observaciones</td><td>@s.Usuario</td><td>@s.FechaSolicitudUtc.AddHours(-4).ToString("dd/MM/yyyy HH:mm")</td><td>@s.UsuarioCancelacion</td><td>@(s.FechaCancelacionUtc?.AddHours(-4).ToString("dd/MM/yyyy HH:mm") ?? "Pendiente")</td><td>@s.FechaCorteConfirmadoUtc</td><td>@s.FechaReactivacionConfirmadaUtc</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        const buscarContrato = document.getElementById('buscarContrato');
+        const servicioId = document.getElementById('servicioId');
+        const contratoSeleccionado = document.getElementById('contratoSeleccionado');
+        const sinResultadosContrato = document.getElementById('sinResultadosContrato');
+        const opcionesContrato = Array.from(document.querySelectorAll('.contrato-resultado'));
+        const normalizar = valor => (valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        function buscarContratos() {
+            const termino = normalizar(buscarContrato.value);
+            let visibles = 0;
+            let encontrados = 0;
+            opcionesContrato.forEach(opcion => {
+                const coincide = termino.length > 0 && normalizar(opcion.dataset.search).includes(termino);
+                if (coincide) encontrados++;
+                const mostrar = coincide && visibles < 15;
+                opcion.hidden = !mostrar;
+                if (mostrar) visibles++;
+            });
+            sinResultadosContrato.hidden = !termino || encontrados > 0;
+        }
+        buscarContrato.addEventListener('input', () => {
+            servicioId.value = '';
+            contratoSeleccionado.hidden = true;
+            buscarContratos();
+        });
+        opcionesContrato.forEach(opcion => opcion.addEventListener('click', () => {
+            servicioId.value = opcion.dataset.id;
+            buscarContrato.value = opcion.querySelector('strong').textContent.trim();
+            contratoSeleccionado.textContent = 'Contrato seleccionado: ' + opcion.textContent.replace(/\s+/g, ' ').trim();
+            contratoSeleccionado.hidden = false;
+            opcionesContrato.forEach(item => item.hidden = true);
+            sinResultadosContrato.hidden = true;
+        }));
+        servicioId.closest('form').addEventListener('submit', evento => {
+            if (!servicioId.value) {
+                evento.preventDefault();
+                buscarContrato.setCustomValidity('Busca y selecciona un contrato antes de continuar.');
+                buscarContrato.reportValidity();
+                buscarContrato.setCustomValidity('');
+                buscarContrato.focus();
+            }
+        });
+        buscarContratos();
+        const buscar = document.getElementById('buscar'), estado = document.getElementById('estado'), zona = document.getElementById('zona');
+        function filtrar() {
+            let n = 0;
+            document.querySelectorAll('#tabla tbody tr').forEach(f => {
+                const mostrar = f.textContent.toLowerCase().includes(buscar.value.trim().toLowerCase()) && (!zona.value || f.dataset.zona === zona.value) && (!estado.value || f.dataset.mora === estado.value || f.dataset.pendiente === estado.value);
+                f.hidden = !mostrar; if (mostrar) n++;
+            });
+            document.getElementById('vacio').hidden = n > 0;
+        }
+        [buscar, estado, zona].forEach(c => c.addEventListener('input', filtrar)); filtrar();
+    </script>
+}

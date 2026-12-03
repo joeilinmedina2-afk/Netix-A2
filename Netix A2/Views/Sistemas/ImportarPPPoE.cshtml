@@ -1,0 +1,39 @@
+﻿@model Netix.Services.MikroTikApiService.UsuarioPPPoE
+@{
+    ViewData["Title"] = "Importar cliente PPPoE";
+    var planes = (List<Netix.Models.PlanInternet>)ViewData["Planes"]!;
+    var clientes = (List<Netix.Models.Cliente>)ViewData["Clientes"]!;
+    var routerId = (int)ViewData["RouterId"]!;
+}
+<h1>Importar / vincular cliente PPPoE</h1>
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+<div class="alert alert-info">Usuario: @Model.Nombre | Perfil: @Model.Perfil | IP: @Model.IPConfigurada. No se modifica MikroTik ni se importa la contraseña.</div>
+<a asp-action="UsuariosPPPoE" asp-route-id="@routerId" class="btn btn-outline-secondary mb-3">Volver</a>
+@if (planes.Count == 0)
+{
+    <div class="alert alert-warning">Primero registre en Planes un plan disponible con perfil exacto @Model.Perfil y precio correcto.</div>
+}
+else
+{
+    <form asp-action="ImportarPPPoE" method="post" class="card p-3">
+        <input type="hidden" name="id" value="@routerId" />
+        <input type="hidden" name="nombre" value="@Model.Nombre" />
+        <label class="form-label">Cliente existente (opcional)</label>
+        <select name="clienteId" class="form-select mb-3"><option value="">Crear cliente nuevo</option>@foreach(var c in clientes) {
+        <option value="@c.Id">@c.Nombres @c.Apellidos — ID @c.Id</option>
+    }
+</select>
+    <p>Para crear un cliente nuevo, complete los nombres y apellidos. Si selecciona uno existente, estos campos se ignoran.</p>
+    <label class="form-label">Nombres</label><input name="nombres" maxlength="50" class="form-control mb-3" />
+    <label class="form-label">Apellidos</label><input name="apellidos" maxlength="50" class="form-control mb-3" />
+    <label class="form-label">Plan de internet</label><select name="planId" required class="form-select mb-3"><option value="">Seleccione...</option>@foreach(var plan in planes) {
+    <option value="@plan.Id">@plan.Nombre — @plan.Precio.ToString("N2")</option>
+        }
+</select>
+    <label class="mb-3"><input type="checkbox" name="confirmar" value="true" required /> Confirmo la identidad del cliente y el plan seleccionado.</label>
+    <button class="btn btn-primary" type="submit">Guardar vinculación</button>
+</form>
+}

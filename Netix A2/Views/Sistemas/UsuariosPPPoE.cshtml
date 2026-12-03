@@ -1,0 +1,33 @@
+﻿@model List<Netix.Services.MikroTikApiService.UsuarioPPPoE>
+@{
+    ViewData["Title"] = "Usuarios PPPoE";
+    var vinculos = (Dictionary<string, string>)ViewData["Vinculos"]!;
+}
+<div class="container-fluid">
+    @if (TempData["Exito"] is string exito)
+    {
+        <div class="alert alert-success">@exito</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <h1>Usuarios PPPoE — @ViewData["Router"]</h1>
+    <div class="alert alert-info">Inventario de solo lectura. No se muestran contraseñas ni se modifican usuarios. La vinculación indica coincidencias de nombre en este router, no una identidad personal verificada.</div>
+    <a asp-action="Index" class="btn btn-outline-primary mb-3">Volver</a>
+    <p>Total: @Model.Count | Conectados: @Model.Count(x => x.Conectado)</p>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Usuario</th><th>Perfil</th><th>Servicio</th><th>IP configurada</th><th>IP de sesión</th><th>Estado</th><th>Sesión</th><th>Cliente Netix (ID)</th><th>Acciones</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr><td>@u.Nombre</td><td>@u.Perfil</td><td>@u.Servicio</td><td>@u.IPConfigurada</td><td>@u.DireccionIP</td><td>@(u.Deshabilitado ? "Deshabilitado" : "Habilitado")</td><td>@(u.Conectado ? "Conectado" : "Sin sesión")</td><td>@(vinculos.TryGetValue(u.Nombre, out var ids) ? ids : "Sin vincular")</td><td>@if (!vinculos.ContainsKey(u.Nombre) && !u.Deshabilitado && u.Servicio == "pppoe") {
+                    <a class="btn btn-sm btn-outline-primary" asp-action="ImportarPPPoE" asp-route-id="@(ViewData["RouterId"])" asp-route-nombre="@u.Nombre">Importar / vincular</a>
+                }
+</td></tr>
+                                }
+            </tbody>
+        </table>
+    </div>
+</div>

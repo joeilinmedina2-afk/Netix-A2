@@ -1,0 +1,284 @@
+﻿@{
+    ViewData["Title"] = "Usuarios PPPoE";
+}
+
+<div class="container mt-4">
+
+    <h2 class="mb-3">Usuarios PPPoE - MikroTik</h2>
+
+    <p class="text-muted">
+        Consulta los usuarios PPPoE registrados en el MikroTik,
+        sus planes y su estado de conexión.
+    </p>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            Conexión al MikroTik
+        </div>
+
+        <div class="card-body">
+
+            <form id="formPPPoE"
+                  asp-controller="MikroTiks"
+                  asp-action="UsuariosPPPoE"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="usuario" class="form-label">
+                        Usuario del MikroTik
+                    </label>
+
+                    <input type="text"
+                           id="usuario"
+                           name="usuario"
+                           class="form-control"
+                           value="admin"
+                           autocomplete="username"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="contrasena" class="form-label">
+                        Contraseña del MikroTik
+                    </label>
+
+                    <input type="password"
+                           id="contrasena"
+                           name="contrasena"
+                           class="form-control"
+                           autocomplete="current-password" />
+                </div>
+
+                <button type="submit"
+                        id="btnConsultar"
+                        class="btn btn-primary">
+                    Consultar usuarios PPPoE
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    <div id="mensaje" class="mb-3" role="status"
+         aria-live="polite"></div>
+
+    <div id="resultado" style="display:none;">
+
+        <div class="card">
+
+            <div class="card-header d-flex
+                        justify-content-between
+                        align-items-center">
+
+                <strong>Usuarios PPPoE registrados</strong>
+
+                <span id="totalUsuarios"
+                      class="badge bg-primary">
+                    0 usuarios
+                </span>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-striped
+                                  table-bordered table-hover">
+
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Plan / Perfil</th>
+                                <th>Estado</th>
+                                <th>Conexión</th>
+                                <th>Dirección IP</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaUsuarios">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="alert alert-info mt-4">
+        Esta pantalla es de solo consulta.
+        No crea, modifica ni desconecta usuarios PPPoE.
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+        document.getElementById("formPPPoE")
+            .addEventListener("submit", async function (evento) {
+
+                evento.preventDefault();
+
+                const formulario = this;
+                const boton = document.getElementById("btnConsultar");
+                const mensaje = document.getElementById("mensaje");
+                const resultado = document.getElementById("resultado");
+                const tabla = document.getElementById("tablaUsuarios");
+                const total = document.getElementById("totalUsuarios");
+
+                mensaje.textContent = "Consultando usuarios PPPoE...";
+                mensaje.className = "alert alert-info mb-3";
+
+                resultado.style.display = "none";
+                tabla.replaceChildren();
+
+                boton.disabled = true;
+                boton.textContent = "Consultando...";
+
+                try {
+
+                    const respuesta = await fetch(formulario.action, {
+                        method: "POST",
+                        body: new FormData(formulario),
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    });
+
+                    const datos = await respuesta.json();
+
+                    if (!respuesta.ok) {
+                        throw new Error(
+                            datos.detalle ||
+                            datos.mensaje ||
+                            "No se pudo realizar la consulta."
+                        );
+                    }
+
+                    const usuarios = datos.usuarios || [];
+
+                    total.textContent =
+                        usuarios.length + " usuarios";
+
+                    if (usuarios.length === 0) {
+
+                        const fila = document.createElement("tr");
+                        const celda = document.createElement("td");
+
+                        celda.colSpan = 5;
+                        celda.textContent =
+                            "No se encontraron usuarios PPPoE.";
+
+                        fila.appendChild(celda);
+                        tabla.appendChild(fila);
+
+                    } else {
+
+                        usuarios.forEach(function (usuario) {
+
+                            const fila = document.createElement("tr");
+
+                            agregarCelda(
+                                fila,
+                                usuario.nombre || ""
+                            );
+
+                            agregarCelda(
+                                fila,
+                                usuario.perfil || ""
+                            );
+
+                            agregarEstado(
+                                fila,
+                                usuario.deshabilitado
+                                    ? "Deshabilitado"
+                                    : "Habilitado",
+                                usuario.deshabilitado
+                                    ? "bg-danger"
+                                    : "bg-success"
+                            );
+
+                            agregarEstado(
+                                fila,
+                                usuario.conectado
+                                    ? "Conectado"
+                                    : "Desconectado",
+                                usuario.conectado
+                                    ? "bg-success"
+                                    : "bg-secondary"
+                            );
+
+                            agregarCelda(
+                                fila,
+                                usuario.direccionIP || "-"
+                            );
+
+                            tabla.appendChild(fila);
+
+                        });
+                    }
+
+                    resultado.style.display = "block";
+
+                    mensaje.textContent =
+                        "Consulta PPPoE exitosa. " +
+                        usuarios.length +
+                        " usuarios encontrados.";
+
+                    mensaje.className =
+                        "alert alert-success mb-3";
+
+                } catch (error) {
+
+                    mensaje.textContent =
+                        "Error: " + error.message;
+
+                    mensaje.className =
+                        "alert alert-danger mb-3";
+
+                } finally {
+
+                    boton.disabled = false;
+                    boton.textContent =
+                        "Consultar usuarios PPPoE";
+
+                    // Limpiar la contraseña después
+                    // de realizar la consulta.
+                    document.getElementById(
+                        "contrasena"
+                    ).value = "";
+
+                }
+
+            });
+
+        function agregarCelda(fila, valor) {
+
+            const celda = document.createElement("td");
+
+            celda.textContent = valor;
+
+            fila.appendChild(celda);
+        }
+
+        function agregarEstado(fila, texto, color) {
+
+            const celda = document.createElement("td");
+            const etiqueta = document.createElement("span");
+
+            etiqueta.className = "badge " + color;
+            etiqueta.textContent = texto;
+
+            celda.appendChild(etiqueta);
+            fila.appendChild(celda);
+        }
+    </script>
+
+}

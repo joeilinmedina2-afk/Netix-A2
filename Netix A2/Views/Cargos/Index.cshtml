@@ -1,0 +1,53 @@
+﻿@model List<Netix.Models.ConceptoFactura>
+@{
+    ViewData["Title"] = "Cargos pendientes"; var contratos = (List<Netix.Models.Contrato>)ViewBag.Contratos;
+}
+<h1>Cargos y descuentos pendientes</h1>
+<a asp-controller="Facturas" asp-action="Index" class="btn btn-outline-primary mb-3">Volver a facturas</a>
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@if (TempData["Exito"] is string exito)
+{
+    <div class="alert alert-success">@exito</div>
+}
+<form asp-action="Crear" method="post" class="card card-body mb-3">
+    <input type="hidden" name="operacionId" value="@Guid.NewGuid()" />
+    <label class="form-label">Contrato</label>
+    <select name="contratoId" class="form-select mb-2" required>
+        <option value="">Seleccione un contrato</option>
+        @foreach (var c in contratos)
+        {
+            <option value="@c.Id">@c.NumeroContrato — @c.ClienteNombres @c.ClienteApellidos</option>
+        }
+    </select>
+    <label class="form-label">Tipo</label>
+    <select name="tipo" class="form-select mb-2"><option value="Reconexion">Reconexión</option><option value="Servicio">Servicio adicional</option><option value="Descuento">Descuento</option></select>
+    <label class="form-label">Descripción</label><input name="descripcion" class="form-control mb-2" required minlength="5" maxlength="250" />
+    <label class="form-label">Importe final RD$ (positivo)</label><input name="importe" class="form-control mb-2" type="number" min="0.01" max="999999999" step="0.01" required />
+    <p class="text-muted">Se incluirá en la siguiente factura con las reglas tributarias del contrato. No activa ni suspende servicios.</p>
+    <button class="btn btn-primary">Registrar concepto</button>
+</form>
+<div class="table-responsive">
+    <table class="table table-bordered">
+        <thead><tr><th>Contrato</th><th>Concepto</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>CON-@c.ContratoId.ToString("D8")</td>
+                    <td>@c.Descripcion</td>
+                    <td>RD$ @c.Importe.ToString("N2")</td>
+                    <td>@(c.Cancelado ? "Cancelado" : "Pendiente")</td>
+                    <td>
+                        @if (!c.Cancelado)
+                        {
+                            <form asp-action="Cancelar" method="post"><input type="hidden" name="id" value="@c.Id" /><input name="motivo" required minlength="5" maxlength="500" class="form-control mb-1" placeholder="Motivo" /><button class="btn btn-sm btn-outline-danger">Cancelar cargo</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

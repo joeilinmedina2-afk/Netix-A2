@@ -1,0 +1,10 @@
+.vs/
+bin/
+obj/
+*.user
+appsettings.Development.json
+.env
+.env.*
+*.bak
+*.bacpac
+NetixDB.sql
