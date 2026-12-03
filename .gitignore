@@ -8,3 +8,5 @@ appsettings.Development.json
 *.bak
 *.bacpac
 NetixDB.sql
+DataProtectionKeys/
+**/DataProtectionKeys/
